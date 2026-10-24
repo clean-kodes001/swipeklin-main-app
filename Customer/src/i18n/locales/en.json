@@ -1,0 +1,546 @@
+{
+  "common": {
+    "continue": "Continue",
+    "next": "Next",
+    "back": "Back",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "done": "Done",
+    "skip": "Skip",
+    "close": "Close",
+    "ok": "OK",
+    "yes": "Yes",
+    "no": "No",
+    "or": "or",
+    "and": "and",
+    "search": "Search",
+    "clear": "Clear",
+    "apply": "Apply",
+    "loading": "Loading…",
+    "please_wait": "Please wait…",
+    "retry": "Retry",
+    "something_went_wrong": "Something went wrong",
+    "optional": "Optional",
+    "required": "Required",
+    "delete": "Delete",
+    "edit": "Edit",
+    "remove": "Remove",
+    "add": "Add",
+    "more": "More",
+    "all": "All",
+    "none": "None",
+    "of": "of"
+  },
+
+  "language": {
+    "en": "English",
+    "fr": "French",
+    "select": "Select Language",
+    "label": "Language"
+  },
+
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "label": "Appearance",
+    "system_hint": "Follow device settings"
+  },
+
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Continue",
+    "get_started": "Get Started",
+    "slides": {
+      "noura": {
+        "title": "Chat with Noura",
+        "subtitle": "Describe your symptoms and get instant health guidance in your language, e.g Yoruba, Hausa, Igbo, or English."
+      },
+      "health": {
+        "label": "Health Summaries",
+        "title": "Track your Health",
+        "subtitle": "Monitor your vitals, activity and history all in one place."
+      },
+      "meds": {
+        "title": "Get Your Meds & Tests",
+        "subtitle": "Order your medications and book lab tests with ease, all from the AwaDoc app."
+      },
+      "care": {
+        "title": "Get the Right Care",
+        "subtitle": "Book appointments with verified doctors, get expert advice and follow up easily."
+      }
+    },
+   "terms": {
+    "title": "Terms and Conditions",
+    "line_processing": "SwipeKlin is a technology marketplace connecting you with independent cleaning professionals. We don't provide cleaning services directly.",
+    "line_privacy": "Cleaners are independent contractors — not employees. They're responsible for the quality, safety, and outcome of their own work.",
+    "line_analytics": "You agree to pay all charges shown before confirming a booking, and to our cancellation and refund policy. Refunds are at our discretion unless required by law.",
+    "line_compliance": "You agree not to bypass the Platform, discriminate, harass, or misuse services. Violations may result in account suspension.",
+    "agree_all": "I agree to the Terms of Use and Privacy Policy.",
+    "next": "Next"
+  },
+     "privacy": {
+    "title": "Your data, your control",
+    "subtitle": "SwipeKlin respects your privacy. We only collect and use your information to operate the Platform and provide cleaning services.",
+    "secure_title": "Secure & Private",
+    "secure_body": "Your data is encrypted in transit and protected by access controls. We never sell your personal information.",
+    "control_title": "You're in Control",
+    "control_body": "You can access, correct, or delete your data, withdraw consent, and opt out of marketing at any time.",
+    "compliant_title": "PIPEDA Compliant",
+    "compliant_body": "We handle your data in accordance with PIPEDA, CASL, and Saskatchewan privacy law. Breaches are reported within 72 hours.",
+    "finish": "Next"
+  }
+  },
+
+  "auth": {
+    "welcome": {
+      "title": "Let's get started!",
+      "subtitle": "Find a cleaner that fits your need, budget and availability in seconds.",
+      "create_account": "Create your account",
+      "login": "Login"
+    },
+    "login": {
+      "title": "Hi, Welcome Back!",
+      "subtitle": "Sign in with the email you signed up with.",
+      "email_label": "Email",
+      "email_placeholder": "you@example.com",
+      "password_label": "Password",
+      "password_placeholder": "Enter your password",
+      "sign_in": "Sign in",
+      "sign_in_google": "Sign in with Google",
+      "sign_in_apple": "Sign in with Apple",
+      "forgot_password": "Forgot password?",
+      "no_account": "Don't have an account yet?",
+      "sign_up_link": "Sign up"
+    },
+    "create_options": {
+      "title": "Create your account",
+      "subtitle": "Sign up with an email and password, or continue with Google or Apple.",
+      "with_email": "Sign up with Email",
+      "with_google": "Sign up with Google",
+      "with_apple": "Sign up with Apple"
+    },
+    "signup_email": {
+      "title": "What's your email?",
+      "subtitle": "We'll send a verification code to this address.",
+      "email_label": "Email",
+      "email_placeholder": "Type your email here",
+      "referral_label": "Referral code (optional)",
+      "referral_placeholder": "Enter referral code",
+      "consent_prefix": "I agree to the",
+      "terms_link": "Terms of Use",
+      "privacy_link": "Privacy Policy",
+      "continue": "Continue"
+    },
+    "verify_otp": {
+      "title": "Verify your email",
+      "subtitle_line_1": "We sent a 4-digit code to",
+      "subtitle_line_2": "your email",
+      "resend_in": "Resend code in 00:{{seconds}}",
+      "resend": "Resend code",
+      "didnt_receive": "Didn't receive the code?",
+      "verify": "Verify",
+      "change_email": "Change email"
+    },
+    "create_password": {
+      "title": "Create a password",
+      "subtitle": "Use at least 8 characters with a mix of letters and numbers.",
+      "label": "Password",
+      "placeholder": "Enter password",
+      "continue": "Continue"
+    },
+    "profile_photo": {
+      "title": "Add a profile photo",
+      "subtitle": "A photo helps your care team recognize you. You can add one later too.",
+      "upload": "Upload photo",
+      "change": "Change photo",
+      "continue": "Continue",
+      "skip": "Skip for now",
+      "permission_denied": "Photo library permission is required. Enable it in Settings."
+    },
+    "profile_details": {
+      "title": "Tell us about you",
+      "subtitle": "This helps us personalize your experience.",
+      "first_name": "First name",
+      "first_name_placeholder": "First name",
+      "other_name": "Other name",
+      "other_name_placeholder": "Middle name (optional)",
+      "last_name": "Last name",
+      "last_name_placeholder": "Last name",
+      "phone": "Phone number",
+      "phone_placeholder": "Phone number",
+      "province": "Province / State",
+      "province_placeholder": "Province",
+      "city": "City / Town",
+      "city_placeholder": "City or town",
+      "address": "Address",
+      "address_placeholder": "Street address",
+      "postal_code": "Postal code",
+      "postal_code_placeholder": "Postal code",
+      "gender": "Gender",
+      "gender_male": "Male",
+      "gender_female": "Female",
+      "gender_other": "Other",
+      "dob": "Date of birth",
+      "dob_placeholder": "DD/MM/YYYY",
+      "create_account": "Create account"
+    },
+    "congratulations": {
+      "title": "Congratulations",
+      "subtitle": "Your account is ready!",
+      "go_home": "Go to Home"
+    },
+    "country_picker": {
+      "title": "Select Country"
+    }
+  },
+
+  "home": {
+    "title": "Home",
+    "greeting": "Hello, {{name}}",
+      "confirm_address": "Confirm address",
+  "swipe_to_find": "Swipe to find a cleaner",
+ "promo_code": "Promo code",
+  "promo_placeholder": "Enter promo code",
+    "add_promo": "Add promo code",
+
+  "promo_apply": "Apply",
+  "promo_applied": "Promo applied",
+  "promo_remove": "Remove",
+  "promo_invalid": "Invalid promo code",
+  "promo_savings": "You save {{amount}}",
+    "subtitle": "Need a clean today?",
+    "book_now": "Book a Cleaning",
+    "use_current_location": "Use current location",
+"recent_addresses": "Recent addresses",
+"tap_map_to_pin": "Tap anywhere on the map to drop a pin",
+"current_location": "Current location",
+"dropped_pin": "Dropped pin",
+"tap_service_hint": "Tap a service to select it and adjust rooms",
+    "address_label": "Address",
+    "address_placeholder": "Enter address",
+    "cleaning_type": "Type of Cleaning",
+    "rooms": "Rooms",
+    "bedrooms": "Bedrooms",
+    "washrooms": "Washrooms",
+    "kitchens": "Kitchens",
+    "other_rooms": "Other Rooms",
+    "living_rooms": "Living / Family Rooms",
+    "dining_rooms": "Dining Rooms",
+    "laundry_rooms": "Laundry Rooms",
+    "office_rooms": "Office / Den Rooms",
+    "extras": "Extras",
+    "refrigerators": "Refrigerators",
+    "stoves": "Stoves",
+    "dish_washer": "Dishwasher",
+    "microwave": "Microwave",
+    "schedule": "Schedule",
+    "date": "Date",
+    "time": "Time",
+    "frequency": "Frequency",
+    "occurrence": "Occurrence",
+    "notes": "Notes",
+    "notes_placeholder": "Anything the cleaner should know?",
+    "estimate": "Estimated total",
+    "continue": "Continue",
+    "find_cleaner": "Find a Cleaner",
+    "address_required": "Please pick an address to continue.",
+    "clean_type_required": "Please select a cleaning type."
+  },
+
+  "booking": {
+    "title": "Bookings",
+    "empty": "You have no bookings yet.",
+    "empty_filtered": "No bookings found.",
+    "tabs": {
+      "upcoming": "Upcoming",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "details": "Booking Details",
+    "edit": "Edit Booking",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "amended": "Amended"
+    },
+    "fields": {
+      "address": "Address",
+      "cleaning_type": "Cleaning Type",
+      "date": "Date",
+      "time": "Time",
+      "frequency": "Frequency",
+      "rooms": "Rooms",
+      "extras": "Extras",
+      "notes": "Notes",
+      "price": "Price",
+      "cleaner": "Cleaner"
+    },
+    "actions": {
+      "cancel": "Cancel Booking",
+      "reschedule": "Reschedule",
+      "chat": "Chat with Cleaner",
+      "rate": "Rate Cleaning",
+      "rebook": "Rebook"
+    }
+  },
+
+  "activeClean": {
+    "title": "Active Clean",
+    "searching": "Searching for cleaners around your area…",
+    "cleaner_on_way": "Your cleaner is on the way",
+    "cleaner_arrived": "Your cleaner has arrived",
+    "cleaning_in_progress": "Cleaning in progress",
+    "almost_done": "Almost done",
+    "eta_label": "ETA",
+    "distance_label": "Distance",
+    "calculating_route": "Calculating route…",
+    "your_cleaner": "Your Cleaner",
+    "chat": "Chat",
+    "call": "Call",
+    "cancel_clean": "Cancel Cleaning",
+    "end_clean": "End Cleaning",
+    "amend_request": "Cleaner sent an amendment",
+    "amend_accept": "Accept",
+    "amend_decline": "Decline",
+    "amend_auto_accept": "Auto-accepted in {{seconds}}s",
+    "try_again": "Try Again",
+    "contact_me": "Contact Me",
+    "no_cleaner_title": "No Cleaner Available",
+    "no_cleaner_body": "No cleaner is available at your location right now. Try again, contact us, or cancel the request."
+  },
+
+  "history": {
+    "title": "History",
+    "empty": "Nothing in your history yet.",
+    "empty_filtered": "No history matches your filters.",
+    "filter_all": "All",
+    "details": "History Details",
+    "tabs": {
+      "all": "All",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "fields": {
+      "date": "Date",
+      "cleaner": "Cleaner",
+      "address": "Address",
+      "cleaning_type": "Cleaning Type",
+      "amount": "Amount",
+      "rating": "Your Rating",
+      "notes": "Notes",
+      "amendments": "Amendments"
+    },
+    "actions": {
+      "receipt": "View Receipt",
+      "rebook": "Rebook"
+    }
+  },
+
+  "payments": {
+    "title": "Payments",
+    "empty": "No payment history yet.",
+    "empty_filtered": "No payments found.",
+    "more": "More",
+    "details": "Payment Details",
+    "cards": {
+      "title": "My Cards",
+      "empty": "No cards yet. Add a payment method to continue.",
+      "add": "Add Card",
+      "default": "Default",
+      "set_default": "Set as default",
+      "remove": "Remove card",
+      "remove_confirm": "Remove this card?",
+      "expires": "Expires {{month}}/{{year}}",
+      "last4": "•••• {{last4}}"
+    },
+    "fields": {
+      "amount": "Amount",
+      "date": "Date",
+      "method": "Payment Method",
+      "status": "Status",
+      "reference": "Reference"
+    },
+    "status": {
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    }
+  },
+
+  "chat": {
+    "title": "Chat",
+    "placeholder": "Type a message…",
+    "send": "Send",
+    "sending": "Sending…",
+    "failed": "Failed to send",
+    "retry": "Tap to retry",
+    "typing": "{{name}} is typing…",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": "Say hello to your cleaner!",
+    "image": "Photo",
+    "image_uploading": "Uploading photo…",
+    "image_failed": "Photo failed to send. Tap to retry."
+  },
+
+  "rating": {
+    "title": "Rate Your Cleaning",
+    "subtitle": "How was your experience with {{name}}?",
+    "comment_label": "Add a comment (optional)",
+    "comment_placeholder": "Tell us more…",
+    "submit": "Submit Rating",
+    "thanks": "Thanks for your feedback!",
+    "tip": {
+      "title": "Leave a Tip",
+      "subtitle": "Appreciate great service? Leave a tip for your cleaner.",
+      "no_tip": "No Tip",
+      "custom": "Custom",
+      "confirm": "Add Tip"
+    }
+  },
+
+  "profile": {
+    "title": "Profile",
+    "edit": "Edit Profile",
+    "settings": "Settings",
+    "menu": {
+      "personal_info": "Personal Info",
+      "payment_methods": "Payment Methods",
+      "history": "History",
+      "contact_us": "Contact Us",
+      "invite_friends": "Invite Friends",
+      "delete_account": "Delete Account",
+      "logout": "Log Out"
+    },
+    "fields": {
+      "first_name": "First Name",
+      "last_name": "Last Name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "dob": "Date of Birth",
+      "gender": "Gender"
+    },
+    "delete": {
+      "title": "Delete Account",
+      "confirm": "Are you sure you want to delete your account? This can't be undone.",
+      "proceed": "Delete Account",
+      "acknowledge": "I understand this action is permanent and cannot be undone.",
+      "type_to_confirm": "Type {{word}} to confirm"
+    },
+    "logout": {
+      "confirm": "Are you sure you want to log out?"
+    }
+  },
+
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "language": "Language",
+    "notifications": "Notifications",
+    "privacy": "Privacy & Security",
+    "about": "About",
+    "version": "Version {{version}}"
+  },
+
+  "pickers": {
+    "date": {
+      "title": "Select Date",
+      "selected": "Selected date",
+      "no_selection": "No date selected",
+      "clear": "Clear",
+      "confirm": "Confirm",
+      "months": {
+        "january": "January",
+        "february": "February",
+        "march": "March",
+        "april": "April",
+        "may": "May",
+        "june": "June",
+        "july": "July",
+        "august": "August",
+        "september": "September",
+        "october": "October",
+        "november": "November",
+        "december": "December"
+      },
+      "weekdays": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
+    },
+    "time": {
+      "title": "Select Time",
+      "clock_mode": "Clock",
+      "input_mode": "Input",
+      "hour": "Hour",
+      "minute": "Minute",
+      "am": "AM",
+      "pm": "PM",
+      "quick_picks": "Quick picks",
+      "confirm": "Continue",
+      "warning_advance": "Please book your consultation at least 1 hour in advance."
+    }
+  },
+
+  "errors": {
+    "network": "No internet connection. Please check your network.",
+    "timeout": "The request timed out. Please try again.",
+    "generic": "Something went wrong. Please try again.",
+    "unauthorized": "Your session has expired. Please log in again.",
+    "email_invalid": "Enter a valid email address.",
+    "password_short": "Password must be at least 8 characters.",
+    "password_mismatch": "Passwords don't match.",
+    "otp_invalid": "That code didn't work. Please try again.",
+    "required_field": "This field is required.",
+    "phone_invalid": "Enter a valid phone number.",
+    "photo_failed": "Couldn't load the photo. Please try again."
+  },
+
+  "toasts": {
+    "copied": "Copied to clipboard",
+    "saved": "Saved",
+    "profile_updated": "Profile updated successfully",
+    "booking_created": "Your booking has been created",
+    "booking_cancelled": "Booking cancelled",
+    "booking_edited": "Booking updated",
+    "cleaner_found": "We found a cleaner for you!",
+    "language_changed": "Language updated",
+    "theme_changed": "Appearance updated",
+    "tip_added": "Tip added. Thank you!",
+    "rating_submitted": "Thanks for your rating"
+  },
+
+
+  "contactUs": {
+    "title": "Contact Us",
+    "intro": "Reach out and we will get back to you within 24 hours.",
+    "message_title_label": "Your Message Title",
+    "message_title_placeholder": "Enter your message title",
+    "message_label": "Your Message",
+    "message_placeholder": "Leave your message",
+    "submit": "Submit form",
+    "success": "Thanks! We'll get back to you shortly."
+  },
+
+  "inviteFriends": {
+    "title": "Invite Friends",
+    "heading": "Invite friends and earn points",
+    "description": "Invite friends & family and earn points when they sign up and use our service.",
+    "referral_code_label": "Your referral code",
+    "invite_button": "Share Invite",
+    "share_message": "Join me on SwipeKlin for your cleaning services. Use my code: {{code}}",
+    "terms": "*By sharing, you agree to our terms and conditions."
+  }
+}

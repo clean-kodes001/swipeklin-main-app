@@ -1,0 +1,546 @@
+{
+  "common": {
+    "continue": "Continuer",
+    "next": "Suivant",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "done": "Terminé",
+    "skip": "Passer",
+    "close": "Fermer",
+    "ok": "OK",
+    "yes": "Oui",
+    "no": "Non",
+    "or": "ou",
+    "and": "et",
+    "search": "Rechercher",
+    "clear": "Effacer",
+    "apply": "Appliquer",
+    "loading": "Chargement…",
+    "please_wait": "Veuillez patienter…",
+    "retry": "Réessayer",
+    "something_went_wrong": "Une erreur est survenue",
+    "optional": "Facultatif",
+    "required": "Requis",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "add": "Ajouter",
+    "more": "Plus",
+    "all": "Tout",
+    "none": "Aucun",
+    "of": "sur"
+  },
+
+  "language": {
+    "en": "Anglais",
+    "fr": "Français",
+    "select": "Choisir la langue",
+    "label": "Langue"
+  },
+
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "label": "Apparence",
+    "system_hint": "Suivre les réglages de l'appareil"
+  },
+
+  "onboarding": {
+    "skip": "Passer",
+    "next": "Continuer",
+    "get_started": "Commencer",
+    "slides": {
+      "noura": {
+        "title": "Réservez un nettoyage",
+        "subtitle": "Demandez un nettoyage en quelques minutes et soyez mis en relation avec un préposé indépendant de confiance près de chez vous."
+      },
+      "health": {
+        "label": "Réservations",
+        "title": "Suivez vos nettoyages",
+        "subtitle": "Consultez vos nettoyages à venir, en cours et terminés au même endroit."
+      },
+      "meds": {
+        "title": "Discutez et coordonnez",
+        "subtitle": "Échangez avec votre préposé, partagez les détails d'accès et gérez votre réservation facilement."
+      },
+      "care": {
+        "title": "Préposés de confiance",
+        "subtitle": "Tous les préposés sont vérifiés et font l'objet d'une vérification des antécédents pour votre tranquillité d'esprit."
+      }
+    },
+    "terms": {
+      "title": "Termes et conditions",
+      "line_processing": "SwipeKlin vous met en relation avec des préposés indépendants — nous ne fournissons pas directement de services de nettoyage.",
+      "line_privacy": "Les préposés sont des travailleurs indépendants responsables de la qualité de leur travail et de leur conduite.",
+      "line_analytics": "Vous acceptez tous les frais affichés avant de réserver ainsi que notre politique d'annulation et de remboursement.",
+      "line_compliance": "Contourner la Plateforme, la discrimination ou le harcèlement peut entraîner la suspension du compte.",
+      "agree_all": "J'accepte les <0>Conditions d'utilisation</0> et la <1>Politique de confidentialité</1>.",
+      "next": "Suivant"
+    },
+    "privacy": {
+      "title": "Vos données, votre contrôle",
+      "subtitle": "SwipeKlin respecte votre vie privée et n'utilise vos informations que pour exploiter la Plateforme et fournir des services de nettoyage.",
+      "secure_title": "Sécurisé et privé",
+      "secure_body": "Les données sont chiffrées en transit avec des contrôles d'accès stricts. Nous ne vendons jamais vos informations personnelles.",
+      "control_title": "Vous gardez le contrôle",
+      "control_body": "Accédez à vos données, corrigez-les ou supprimez-les à tout moment. Retirez votre consentement ou désabonnez-vous du marketing quand vous le souhaitez.",
+      "compliant_title": "Conforme à la LPRPDE",
+      "compliant_body": "Traité conformément à la LPRPDE, à la LCAP et à la loi de la Saskatchewan. Les violations sont signalées dans les 72 heures.",
+      "finish": "Suivant"
+    }
+  },
+
+  "auth": {
+    "welcome": {
+      "title": "Commençons !",
+      "subtitle": "Personnalisez votre profil et gérez vos réservations de nettoyage.",
+      "create_account": "Créer votre compte",
+      "login": "Connexion"
+    },
+    "login": {
+      "title": "Bon retour parmi nous !",
+      "subtitle": "Connectez-vous avec l'e-mail utilisé lors de l'inscription.",
+      "email_label": "E-mail",
+      "email_placeholder": "vous@exemple.com",
+      "password_label": "Mot de passe",
+      "password_placeholder": "Entrez votre mot de passe",
+      "sign_in": "Se connecter",
+      "sign_in_google": "Se connecter avec Google",
+      "sign_in_apple": "Se connecter avec Apple",
+      "forgot_password": "Mot de passe oublié ?",
+      "no_account": "Vous n'avez pas encore de compte ?",
+      "sign_up_link": "S'inscrire"
+    },
+    "create_options": {
+      "title": "Créer votre compte",
+      "subtitle": "Inscrivez-vous avec un e-mail et un mot de passe, ou continuez avec Google ou Apple.",
+      "with_email": "S'inscrire avec un e-mail",
+      "with_google": "S'inscrire avec Google",
+      "with_apple": "S'inscrire avec Apple"
+    },
+    "signup_email": {
+      "title": "Quel est votre e-mail ?",
+      "subtitle": "Nous enverrons un code de vérification à cette adresse.",
+      "email_label": "E-mail",
+      "email_placeholder": "Saisissez votre e-mail ici",
+      "referral_label": "Code de parrainage (facultatif)",
+      "referral_placeholder": "Entrez un code de parrainage",
+      "consent_prefix": "J'accepte les",
+      "terms_link": "Conditions d'utilisation",
+      "privacy_link": "Politique de confidentialité",
+      "continue": "Continuer"
+    },
+    "verify_otp": {
+      "title": "Vérifiez votre e-mail",
+      "subtitle_line_1": "Nous avons envoyé un code à 4 chiffres à",
+      "subtitle_line_2": "votre adresse e-mail",
+      "resend_in": "Renvoyer le code dans 00:{{seconds}}",
+      "resend": "Renvoyer le code",
+      "didnt_receive": "Vous n'avez pas reçu le code ?",
+      "verify": "Vérifier",
+      "change_email": "Changer d'e-mail"
+    },
+    "create_password": {
+      "title": "Créez un mot de passe",
+      "subtitle": "Utilisez au moins 8 caractères avec un mélange de lettres et de chiffres.",
+      "label": "Mot de passe",
+      "placeholder": "Entrez un mot de passe",
+      "continue": "Continuer"
+    },
+    "profile_photo": {
+      "title": "Ajoutez une photo de profil",
+      "subtitle": "Une photo aide les préposés à vous reconnaître. Vous pourrez aussi l'ajouter plus tard.",
+      "upload": "Téléverser une photo",
+      "change": "Changer la photo",
+      "continue": "Continuer",
+      "skip": "Passer pour l'instant",
+      "permission_denied": "L'accès à la photothèque est requis. Activez-le dans les réglages."
+    },
+    "profile_details": {
+      "title": "Parlez-nous de vous",
+      "subtitle": "Cela nous aide à personnaliser votre expérience.",
+      "first_name": "Prénom",
+      "first_name_placeholder": "Prénom",
+      "other_name": "Autre prénom",
+      "other_name_placeholder": "Deuxième prénom (facultatif)",
+      "last_name": "Nom de famille",
+      "last_name_placeholder": "Nom de famille",
+      "phone": "Numéro de téléphone",
+      "phone_placeholder": "Numéro de téléphone",
+      "province": "Province / État",
+      "province_placeholder": "Province",
+      "city": "Ville",
+      "city_placeholder": "Ville",
+      "address": "Adresse",
+      "address_placeholder": "Adresse postale",
+      "postal_code": "Code postal",
+      "postal_code_placeholder": "Code postal",
+      "gender": "Genre",
+      "gender_male": "Homme",
+      "gender_female": "Femme",
+      "gender_other": "Autre",
+      "dob": "Date de naissance",
+      "dob_placeholder": "JJ/MM/AAAA",
+      "create_account": "Créer le compte"
+    },
+    "congratulations": {
+      "title": "Félicitations",
+      "subtitle": "Votre compte est prêt !",
+      "go_home": "Aller à l'accueil"
+    },
+    "country_picker": {
+      "title": "Sélectionner le pays"
+    }
+  },
+
+  "home": {
+    "title": "Accueil",
+    "greeting": "Bonjour, {{name}}",
+    "subtitle": "Besoin d'un nettoyage aujourd'hui ?",
+    "book_now": "Réserver un nettoyage",
+    "address_label": "Adresse",
+      "confirm_address": "Confirmer l'adresse",
+  "swipe_to_find": "Glissez pour trouver un préposé"
+, "promo_code": "Code promo",
+  "promo_placeholder": "Entrez le code promo",
+
+    "add_promo": "Ajouter un code promo",
+
+  "promo_apply": "Appliquer",
+  "promo_applied": "Code appliqué",
+  "promo_remove": "Retirer",
+  "promo_invalid": "Code promo invalide",
+  "promo_savings": "Vous économisez {{amount}}",
+    "use_current_location": "Utiliser ma position",
+    "recent_addresses": "Adresses récentes",
+    "tap_map_to_pin": "Appuyez sur la carte pour placer un repère",
+    "current_location": "Position actuelle",
+    "dropped_pin": "Repère placé",
+    "tap_service_hint": "Appuyez sur un service pour le sélectionner et ajuster les pièces",
+    "address_placeholder": "Entrez une adresse",
+    "cleaning_type": "Type de nettoyage",
+    "rooms": "Pièces",
+    "bedrooms": "Chambres",
+    "washrooms": "Salles de bain",
+    "kitchens": "Cuisines",
+    "other_rooms": "Autres pièces",
+    "living_rooms": "Salons / Pièces familiales",
+    "dining_rooms": "Salles à manger",
+    "laundry_rooms": "Buanderies",
+    "office_rooms": "Bureaux / Salles de travail",
+    "extras": "Suppléments",
+    "refrigerators": "Réfrigérateurs",
+    "stoves": "Cuisinières",
+    "dish_washer": "Lave-vaisselle",
+    "microwave": "Micro-ondes",
+    "schedule": "Planifier",
+    "date": "Date",
+    "time": "Heure",
+    "frequency": "Fréquence",
+    "occurrence": "Occurrence",
+    "notes": "Notes",
+    "notes_placeholder": "Quelque chose à signaler au préposé ?",
+    "estimate": "Total estimé",
+    "continue": "Continuer",
+    "find_cleaner": "Trouver un préposé",
+    "address_required": "Veuillez choisir une adresse pour continuer.",
+    "clean_type_required": "Veuillez sélectionner un type de nettoyage."
+  },
+
+  "booking": {
+    "title": "Réservations",
+    "empty": "Vous n'avez aucune réservation pour le moment.",
+    "empty_filtered": "Aucune réservation trouvée.",
+    "tabs": {
+      "upcoming": "À venir",
+      "completed": "Terminées",
+      "cancelled": "Annulées"
+    },
+    "details": "Détails de la réservation",
+    "edit": "Modifier la réservation",
+    "status": {
+      "pending": "En attente",
+      "confirmed": "Confirmée",
+      "in_progress": "En cours",
+      "completed": "Terminée",
+      "cancelled": "Annulée",
+      "amended": "Modifiée"
+    },
+    "fields": {
+      "address": "Adresse",
+      "cleaning_type": "Type de nettoyage",
+      "date": "Date",
+      "time": "Heure",
+      "frequency": "Fréquence",
+      "rooms": "Pièces",
+      "extras": "Suppléments",
+      "notes": "Notes",
+      "price": "Prix",
+      "cleaner": "Préposé"
+    },
+    "actions": {
+      "cancel": "Annuler la réservation",
+      "reschedule": "Reprogrammer",
+      "chat": "Discuter avec le préposé",
+      "rate": "Noter le nettoyage",
+      "rebook": "Réserver à nouveau"
+    }
+  },
+
+  "activeClean": {
+    "title": "Nettoyage en cours",
+    "searching": "Recherche de préposés dans votre secteur…",
+    "cleaner_on_way": "Votre préposé est en route",
+    "cleaner_arrived": "Votre préposé est arrivé",
+    "cleaning_in_progress": "Nettoyage en cours",
+    "almost_done": "Presque terminé",
+    "eta_label": "Arrivée",
+    "distance_label": "Distance",
+    "calculating_route": "Calcul de l'itinéraire…",
+    "your_cleaner": "Votre préposé",
+    "chat": "Discuter",
+    "call": "Appeler",
+    "cancel_clean": "Annuler le nettoyage",
+    "end_clean": "Terminer le nettoyage",
+    "amend_request": "Le préposé a envoyé une modification",
+    "amend_accept": "Accepter",
+    "amend_decline": "Refuser",
+    "amend_auto_accept": "Acceptation auto dans {{seconds}}s",
+    "try_again": "Réessayer",
+    "contact_me": "Me contacter",
+    "no_cleaner_title": "Aucun préposé disponible",
+    "no_cleaner_body": "Aucun préposé n'est disponible dans votre secteur pour le moment. Réessayez, contactez-nous ou annulez la demande."
+  },
+
+  "history": {
+    "title": "Historique",
+    "empty": "Aucun historique pour le moment.",
+    "empty_filtered": "Aucun historique ne correspond à vos filtres.",
+    "filter_all": "Tout",
+    "details": "Détails de l'historique",
+    "tabs": {
+      "all": "Tout",
+      "completed": "Terminées",
+      "cancelled": "Annulées"
+    },
+    "fields": {
+      "date": "Date",
+      "cleaner": "Préposé",
+      "address": "Adresse",
+      "cleaning_type": "Type de nettoyage",
+      "amount": "Montant",
+      "rating": "Votre note",
+      "notes": "Notes",
+      "amendments": "Modifications"
+    },
+    "actions": {
+      "receipt": "Voir le reçu",
+      "rebook": "Réserver à nouveau"
+    }
+  },
+
+  "payments": {
+    "title": "Paiements",
+    "empty": "Aucun historique de paiement pour le moment.",
+    "empty_filtered": "Aucun paiement trouvé.",
+    "more": "Plus",
+    "details": "Détails du paiement",
+    "cards": {
+      "title": "Mes cartes",
+      "empty": "Aucune carte pour le moment. Ajoutez un moyen de paiement pour continuer.",
+      "add": "Ajouter une carte",
+      "default": "Par défaut",
+      "set_default": "Définir par défaut",
+      "remove": "Retirer la carte",
+      "remove_confirm": "Retirer cette carte ?",
+      "expires": "Expire {{month}}/{{year}}",
+      "last4": "•••• {{last4}}"
+    },
+    "fields": {
+      "amount": "Montant",
+      "date": "Date",
+      "method": "Moyen de paiement",
+      "status": "Statut",
+      "reference": "Référence"
+    },
+    "status": {
+      "paid": "Payé",
+      "pending": "En attente",
+      "failed": "Échoué",
+      "refunded": "Remboursé"
+    }
+  },
+
+  "chat": {
+    "title": "Discussion",
+    "placeholder": "Tapez un message…",
+    "send": "Envoyer",
+    "sending": "Envoi en cours…",
+    "failed": "Échec de l'envoi",
+    "retry": "Appuyez pour réessayer",
+    "typing": "{{name}} est en train d'écrire…",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "empty": "Dites bonjour à votre préposé !",
+    "image": "Photo",
+    "image_uploading": "Téléversement de la photo…",
+    "image_failed": "Échec du téléversement. Appuyez pour réessayer."
+  },
+
+  "rating": {
+    "title": "Notez votre nettoyage",
+    "subtitle": "Comment s'est passée votre expérience avec {{name}} ?",
+    "comment_label": "Ajouter un commentaire (facultatif)",
+    "comment_placeholder": "Dites-nous en plus…",
+    "submit": "Soumettre la note",
+    "thanks": "Merci pour votre retour !",
+    "tip": {
+      "title": "Laisser un pourboire",
+      "subtitle": "Service exceptionnel ? Laissez un pourboire à votre préposé.",
+      "no_tip": "Pas de pourboire",
+      "custom": "Personnalisé",
+      "confirm": "Ajouter le pourboire"
+    }
+  },
+
+  "profile": {
+    "title": "Profil",
+    "edit": "Modifier le profil",
+    "settings": "Paramètres",
+    "menu": {
+      "personal_info": "Informations personnelles",
+      "payment_methods": "Moyens de paiement",
+      "history": "Historique",
+      "contact_us": "Nous contacter",
+      "invite_friends": "Inviter des amis",
+      "delete_account": "Supprimer le compte",
+      "logout": "Se déconnecter"
+    },
+    "fields": {
+      "first_name": "Prénom",
+      "last_name": "Nom de famille",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "dob": "Date de naissance",
+      "gender": "Genre"
+    },
+    "delete": {
+      "title": "Supprimer le compte",
+      "confirm": "Voulez-vous vraiment supprimer votre compte ? Cette action est irréversible.",
+      "proceed": "Supprimer le compte",
+      "acknowledge": "Je comprends que cette action est définitive et irréversible.",
+      "type_to_confirm": "Tapez {{word}} pour confirmer"
+    },
+    "logout": {
+      "confirm": "Voulez-vous vraiment vous déconnecter ?"
+    }
+  },
+
+  "settings": {
+    "title": "Paramètres",
+    "appearance": "Apparence",
+    "language": "Langue",
+    "notifications": "Notifications",
+    "privacy": "Confidentialité et sécurité",
+    "about": "À propos",
+    "version": "Version {{version}}"
+  },
+
+  "pickers": {
+    "date": {
+      "title": "Choisir une date",
+      "selected": "Date sélectionnée",
+      "no_selection": "Aucune date sélectionnée",
+      "clear": "Effacer",
+      "confirm": "Confirmer",
+      "months": {
+        "january": "Janvier",
+        "february": "Février",
+        "march": "Mars",
+        "april": "Avril",
+        "may": "Mai",
+        "june": "Juin",
+        "july": "Juillet",
+        "august": "Août",
+        "september": "Septembre",
+        "october": "Octobre",
+        "november": "Novembre",
+        "december": "Décembre"
+      },
+      "weekdays": {
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mer",
+        "thu": "Jeu",
+        "fri": "Ven",
+        "sat": "Sam",
+        "sun": "Dim"
+      }
+    },
+    "time": {
+      "title": "Choisir une heure",
+      "clock_mode": "Horloge",
+      "input_mode": "Saisie",
+      "hour": "Heure",
+      "minute": "Minute",
+      "am": "AM",
+      "pm": "PM",
+      "quick_picks": "Sélections rapides",
+      "confirm": "Continuer",
+      "warning_advance": "Veuillez réserver votre nettoyage au moins 1 heure à l'avance."
+    }
+  },
+
+  "errors": {
+    "network": "Pas de connexion Internet. Vérifiez votre réseau.",
+    "timeout": "La requête a expiré. Veuillez réessayer.",
+    "generic": "Une erreur est survenue. Veuillez réessayer.",
+    "unauthorized": "Votre session a expiré. Veuillez vous reconnecter.",
+    "email_invalid": "Saisissez une adresse e-mail valide.",
+    "password_short": "Le mot de passe doit contenir au moins 8 caractères.",
+    "password_mismatch": "Les mots de passe ne correspondent pas.",
+    "otp_invalid": "Ce code n'est pas valide. Veuillez réessayer.",
+    "required_field": "Ce champ est requis.",
+    "phone_invalid": "Saisissez un numéro de téléphone valide.",
+    "photo_failed": "Impossible de charger la photo. Veuillez réessayer."
+  },
+
+  "toasts": {
+    "copied": "Copié dans le presse-papiers",
+    "saved": "Enregistré",
+    "profile_updated": "Profil mis à jour avec succès",
+    "booking_created": "Votre réservation a été créée",
+    "booking_cancelled": "Réservation annulée",
+    "booking_edited": "Réservation mise à jour",
+    "cleaner_found": "Nous avons trouvé un préposé pour vous !",
+    "language_changed": "Langue mise à jour",
+    "theme_changed": "Apparence mise à jour",
+    "tip_added": "Pourboire ajouté. Merci !",
+    "rating_submitted": "Merci pour votre note"
+  },
+
+  "contactUs": {
+    "title": "Nous contacter",
+    "intro": "Écrivez-nous et nous vous répondrons dans les 24 heures.",
+    "message_title_label": "Titre de votre message",
+    "message_title_placeholder": "Entrez le titre du message",
+    "message_label": "Votre message",
+    "message_placeholder": "Laissez votre message",
+    "submit": "Envoyer le formulaire",
+    "success": "Merci ! Nous vous répondrons sous peu."
+  },
+
+  "inviteFriends": {
+    "title": "Inviter des amis",
+    "heading": "Invitez des amis et gagnez des points",
+    "description": "Invitez des amis et votre famille et gagnez des points lorsqu'ils s'inscrivent et utilisent notre service.",
+    "referral_code_label": "Votre code de parrainage",
+    "invite_button": "Partager l'invitation",
+    "share_message": "Rejoignez-moi sur SwipeKlin pour vos services de nettoyage. Utilisez mon code : {{code}}",
+    "terms": "*En partageant, vous acceptez nos conditions générales."
+  }
+}

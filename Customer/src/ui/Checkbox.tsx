@@ -2,7 +2,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 import { Text } from './Text';
 
 export interface CheckboxProps {

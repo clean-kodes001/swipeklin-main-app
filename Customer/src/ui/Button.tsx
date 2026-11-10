@@ -8,7 +8,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger';

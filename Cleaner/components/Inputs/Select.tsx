@@ -1,0 +1,184 @@
+// Cleaner/components/Inputs/Select.tsx
+import React, { useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleProp,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { AntDesign, Ionicons } from '@expo/vector-icons';
+
+import { Modal, Text } from '../../ui';
+import { useTheme } from '@theme';
+
+interface Item {
+  id: number | string;
+  name: string;
+}
+
+interface Props {
+  label?: string;
+  mt?: number;
+  error?: string;
+  hideError?: boolean;
+  value?: Item | null;
+  list: Item[];
+  disabled?: boolean;
+  onValueChange: (name: string, id: number | string) => void;
+  custom?: boolean;
+  borderError?: boolean;
+  style?: StyleProp<ViewStyle>;
+  /** Shown when nothing is selected. Defaults to ''. */
+  placeholder?: string;
+}
+
+const Select: React.FC<Props> = ({
+  label,
+  mt,
+  error,
+  hideError,
+  value,
+  list,
+  disabled,
+  onValueChange,
+  custom,
+  borderError,
+  style,
+  placeholder = '',
+}) => {
+  const { theme } = useTheme();
+  const { colors, radius, spacing } = theme;
+
+  const [open, setOpen] = useState(false);
+
+  const handleSelect = (item: Item) => {
+    onValueChange(item.name, item.id);
+    setOpen(false);
+  };
+
+  const hasSelection = !!value?.name;
+  const displayText = hasSelection ? value!.name : placeholder;
+
+  return (
+    <View style={[{ marginTop: mt ?? spacing.md, flex: 1 }, style]}>
+      {label ? (
+        <Text variant="label" color="textSecondary" style={{ marginBottom: 6 }}>
+          {label}
+        </Text>
+      ) : null}
+
+      <Pressable
+        onPress={() => {
+          if (disabled) return;
+          setOpen(true);
+        }}
+        disabled={disabled}
+        android_ripple={disabled ? undefined : { color: colors.surfaceMuted }}
+        style={{
+          width: '100%',
+          height: 52,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: borderError ? colors.danger : colors.border,
+          backgroundColor: colors.surface,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 14,
+          opacity: disabled ? 0.5 : 1,
+        }}
+      >
+        <Text
+          variant="body"
+          color={hasSelection ? 'textPrimary' : 'textMuted'}
+          numberOfLines={1}
+          style={{ flex: 1, fontSize: 15 }}
+        >
+          {displayText}
+        </Text>
+        <AntDesign
+          name="caret-down"
+          size={12}
+          color={custom ? colors.primary : colors.textMuted}
+        />
+      </Pressable>
+
+      {!hideError && error ? (
+        <Text
+          variant="caption"
+          color="danger"
+          style={{ marginTop: 4, marginLeft: 4 }}
+        >
+          {error}
+        </Text>
+      ) : null}
+
+      <Modal visible={open} onClose={() => setOpen(false)} variant="sheet">
+        <Text variant="h3" style={{ marginBottom: spacing.sm }}>
+          {label ?? 'Select'}
+        </Text>
+
+        <ScrollView
+          style={{ maxHeight: 360 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {list.length === 0 ? (
+            <Text
+              variant="caption"
+              color="textMuted"
+              align="center"
+              style={{ paddingVertical: spacing.lg }}
+            >
+              No options
+            </Text>
+          ) : (
+            list.map((item) => {
+              const isSelected =
+                value?.id !== undefined &&
+                String(value.id) === String(item.id);
+              return (
+                <Pressable
+                  key={String(item.id)}
+                  onPress={() => handleSelect(item)}
+                  android_ripple={{ color: colors.surfaceMuted }}
+                  style={({ pressed }) => ({
+                    paddingVertical: 12,
+                    paddingHorizontal: 10,
+                    borderRadius: radius.md,
+                    marginBottom: 2,
+                    backgroundColor: isSelected
+                      ? colors.primarySoft
+                      : pressed
+                      ? colors.surfaceMuted
+                      : 'transparent',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  })}
+                >
+                  <Text
+                    variant="body"
+                    color={isSelected ? 'primary' : 'textPrimary'}
+                    weight={isSelected ? 'semibold' : 'regular'}
+                    numberOfLines={1}
+                    style={{ flex: 1 }}
+                  >
+                    {item.name}
+                  </Text>
+                  {isSelected ? (
+                    <Ionicons
+                      name="checkmark"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })
+          )}
+        </ScrollView>
+      </Modal>
+    </View>
+  );
+};
+
+export default Select;

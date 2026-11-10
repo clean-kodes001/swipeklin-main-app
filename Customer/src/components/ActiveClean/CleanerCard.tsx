@@ -10,12 +10,11 @@ import {
   UIManager,
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text, Card, Avatar } from '../../ui';
 import type { Cleaner } from '../../domain/models/clean';
 
-// Enable LayoutAnimation on Android
 if (
   Platform.OS === 'android' &&
   UIManager.setLayoutAnimationEnabledExperimental
@@ -27,7 +26,6 @@ interface Props {
   cleaner: Cleaner;
   onChat: () => void;
   onCall?: () => void;
-  /** Start expanded? Default: collapsed */
   defaultExpanded?: boolean;
 }
 
@@ -42,10 +40,11 @@ const CleanerCard: React.FC<Props> = ({
   const { colors, spacing, radius } = theme;
 
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const chevronRotate = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
+  const chevronRotate = useRef(
+    new Animated.Value(defaultExpanded ? 1 : 0),
+  ).current;
 
   const toggle = () => {
-    // LayoutAnimation gives a smooth height transition on both platforms
     LayoutAnimation.configureNext({
       duration: 220,
       create: {
@@ -68,7 +67,7 @@ const CleanerCard: React.FC<Props> = ({
       useNativeDriver: true,
     }).start();
 
-    setExpanded((v) => !v);
+    setExpanded(v => !v);
   };
 
   const chevronStyle = {
@@ -84,7 +83,6 @@ const CleanerCard: React.FC<Props> = ({
 
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
-      {/* ── Collapsed header (always visible) ─────────────── */}
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={toggle}
@@ -110,7 +108,7 @@ const CleanerCard: React.FC<Props> = ({
               letterSpacing: 0.5,
             }}
           >
-            {t('activeClean.your_cleaner')}
+            {t('activeClean.your_cleaner', { defaultValue: 'Your Cleaner' })}
           </Text>
           <Text
             variant="title"
@@ -121,7 +119,6 @@ const CleanerCard: React.FC<Props> = ({
           </Text>
         </View>
 
-        {/* Rating chip (compact) */}
         <View
           style={{
             flexDirection: 'row',
@@ -142,13 +139,11 @@ const CleanerCard: React.FC<Props> = ({
           </Text>
         </View>
 
-        {/* Chevron */}
         <Animated.View style={chevronStyle}>
           <Feather name="chevron-down" size={18} color={colors.textMuted} />
         </Animated.View>
       </TouchableOpacity>
 
-      {/* ── Expanded content ──────────────────────────────── */}
       {expanded && (
         <View
           style={{
@@ -159,7 +154,6 @@ const CleanerCard: React.FC<Props> = ({
             paddingTop: spacing.sm,
           }}
         >
-          {/* Stats row */}
           <View
             style={{
               flexDirection: 'row',
@@ -169,13 +163,21 @@ const CleanerCard: React.FC<Props> = ({
           >
             <StatChip
               icon="check-circle"
-              label={`${cleaner.completedJobs} jobs`}
+              label={t('cleaner_card.jobs_count', {
+                count: cleaner.completedJobs,
+                defaultValue: '{{count}} jobs',
+              })}
             />
-            <StatChip icon="award" label="Verified" />
-            <StatChip icon="shield" label="Insured" />
+            <StatChip
+              icon="award"
+              label={t('cleaner_card.verified', { defaultValue: 'Verified' })}
+            />
+            <StatChip
+              icon="shield"
+              label={t('cleaner_card.insured', { defaultValue: 'Insured' })}
+            />
           </View>
 
-          {/* Action buttons */}
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <TouchableOpacity
               onPress={onChat}
@@ -203,7 +205,7 @@ const CleanerCard: React.FC<Props> = ({
                 color="primary"
                 style={{ fontWeight: '600', fontSize: 13 }}
               >
-                Chat
+                {t('cleaner_card.chat', { defaultValue: 'Chat' })}
               </Text>
             </TouchableOpacity>
 
@@ -230,7 +232,7 @@ const CleanerCard: React.FC<Props> = ({
                   color="primary"
                   style={{ fontWeight: '600', fontSize: 13 }}
                 >
-                  Call
+                  {t('cleaner_card.call', { defaultValue: 'Call' })}
                 </Text>
               </TouchableOpacity>
             )}
@@ -241,7 +243,6 @@ const CleanerCard: React.FC<Props> = ({
   );
 };
 
-// ── Small stat chip ─────────────────────────────────────────
 const StatChip: React.FC<{ icon: any; label: string }> = ({ icon, label }) => {
   const { theme } = useTheme();
   const { colors, spacing } = theme;

@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text } from '../../ui';
 import type { CleanRooms } from '../../domain/models/clean';
@@ -15,6 +15,17 @@ interface Props {
   /** Number of tiles per page */
   pageSize?: number;
 }
+
+/**
+ * Rooms that must always have at least 1 unit — you can never book a clean
+ * with zero bedrooms or zero washrooms. All other room types start at 0.
+ */
+const MIN_ONE: ReadonlySet<keyof CleanRooms> = new Set([
+  'bedrooms',
+  'washrooms',
+]);
+
+const minFor = (key: keyof CleanRooms) => (MIN_ONE.has(key) ? 1 : 0);
 
 const RoomCounterGrid: React.FC<Props> = ({
   rooms,
@@ -40,8 +51,10 @@ const RoomCounterGrid: React.FC<Props> = ({
   const start = page * pageSize;
   const pageFields = fields.slice(start, start + pageSize);
 
-  const set = (key: keyof CleanRooms, v: number) =>
-    onChange({ ...rooms, [key]: Math.max(0, Math.min(20, v)) });
+  const set = (key: keyof CleanRooms, v: number) => {
+    const min = minFor(key);
+    onChange({ ...rooms, [key]: Math.max(min, Math.min(20, v)) });
+  };
 
   return (
     <View
@@ -53,7 +66,8 @@ const RoomCounterGrid: React.FC<Props> = ({
     >
       {pageFields.map((f) => {
         const value = rooms[f.key];
-        const canDec = value > 0;
+        const min = minFor(f.key);
+        const canDec = value > min;
         const canInc = value < 20;
 
         return (

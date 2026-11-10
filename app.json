@@ -1,12 +1,13 @@
 {
   "expo": {
     "name": "SwipeKlin",
-    "slug": "swipeklin-cleaner-and-customer-app",
+    "slug": "swipeklin",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo-white.png",
     "userInterfaceStyle": "light",
     "jsEngine": "hermes",
+    "scheme": "swipeklin",
     "splash": {
       "image": "./assets/images/white.png",
       "resizeMode": "contain",
@@ -23,26 +24,43 @@
     },
     "plugins": [
       [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production"
+        }
+      ],
+      "expo-android-keyboard-fix",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36
+          },
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyB9yyzUox5eT_kZ-PGfayUvv0VicW2tDXY"
+        }
+      ],
+      [
         "expo-dev-client",
         {
           "launchMode": "most-recent"
         }
       ],
-      "expo-asset",
       [
-        "expo-build-properties",
+        "@stripe/stripe-react-native",
         {
-          "android": {
-            "enableProguardInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true,
-            "useLegacyPackaging": true,
-            "compileSdkVersion": 35,
-            "targetSdkVersion": 35,
-            "buildToolsVersion": "35.0.0"
-          },
-          "ios": {}
+          "merchantIdentifier": "merchant.com.swipeklin",
+          "enableGooglePay": false
         }
       ],
+      "expo-asset",
       [
         "expo-image-picker",
         {
@@ -80,33 +98,62 @@
         }
       ],
       "expo-secure-store",
-      "expo-localization"
+      "expo-localization",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "ios": {
-      "bundleIdentifier": "com.swipeklin",
+      "bundleIdentifier": "com.swipeklin.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "usesIcloudStorage": true,
-      "buildNumber": "2",
+      "buildNumber": "1",
       "softwareKeyboardLayoutMode": "pan",
-      "googleServicesFile": "",
       "permissions": [
+        "CAMERA_ROLL",
         "CAMERA_ROLL"
       ],
-      "config": {
-        "googleMapsApiKey": "AIzaSyB9yyzUox5eT_kZ-PGfayUvv0VicW2tDXY"
-      },
+      "usesAppleSignIn": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "This app needs access to your camera",
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library",
+        "NSCameraUsageDescription": "Allow SwipeKlin to use your camera to take profile and job photos.",
+        "NSPhotoLibraryUsageDescription": "Allow SwipeKlin to access your photos so you can upload job-related images.",
+        "NSPhotoLibraryAddUsageDescription": "Allow SwipeKlin to save photos and receipts to your library.",
+        "NSMicrophoneUsageDescription": "Allow SwipeKlin to record audio when capturing video.",
+        "NSContactsUsageDescription": "Allow SwipeKlin to access contacts so you can invite friends.",
+        "NSFaceIDUsageDescription": "Allow SwipeKlin to use Face ID for secure sign-in.",
+        "NSLocationWhenInUseUsageDescription": "Allow SwipeKlin to use your location to find nearby jobs and cleaners.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Allow SwipeKlin to use your location in the background while you're on an active job.",
+        "NSLocationAlwaysUsageDescription": "Allow SwipeKlin to access your location even when the app is in the background.",
+        "NSAppleSignInUsageDescription": "Allow SwipeKlin to sign you in with Apple.",
         "UIBackgroundModes": [
-          "remote-notification"
+          "remote-notification",
+          "fetch",
+          "location",
+          "remote-notification",
+          "fetch",
+          "location"
         ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "swipeklin"
+            ]
+          },
+          {
+            "CFBundleURLSchemes": [
+              "swipeklin"
+            ]
+          }
+        ]
       }
     },
     "android": {
+      "package": "com.swipeklin.app",
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo-white.png",
         "backgroundColor": "#FFFFFF"
@@ -122,18 +169,127 @@
         "android.permission.WRITE_CONTACTS",
         "android.permission.CAMERA",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.INTERNET",
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ],
-      "package": "com.swipeklin",
-      "googleServicesFile": "",
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyB9yyzUox5eT_kZ-PGfayUvv0VicW2tDXY"
         }
-      }
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "swipeklin.com",
+              "pathPrefix": "/app"
+            },
+            {
+              "scheme": "https",
+              "host": "swipeklin.com",
+              "pathPrefix": "/pro"
+            },
+            {
+              "scheme": "swipeklin"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "swipeklin.com",
+              "pathPrefix": "/app"
+            },
+            {
+              "scheme": "https",
+              "host": "swipeklin.com",
+              "pathPrefix": "/pro"
+            },
+            {
+              "scheme": "swipeklin"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/images/logo-white.png"
+    },
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.swipeklin.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.swipeklin.onesignal"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.swipeklin.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.swipeklin.onesignal"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.swipeklin.app.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.swipeklin.app.onesignal"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "10fe18ce-603e-4b79-b748-979d5445bd16"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/10fe18ce-603e-4b79-b748-979d5445bd16"
     }
   }
 }

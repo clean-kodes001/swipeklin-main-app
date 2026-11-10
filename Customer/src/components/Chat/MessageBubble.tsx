@@ -1,7 +1,7 @@
 // src/components/Chat/MessageBubble.tsx
 import React from 'react';
-import { View, Image, TouchableOpacity } from 'react-native';
-import { useTheme } from '../../theme';
+import { View, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useTheme } from '@theme';
 import { Text } from '../../ui';
 import { formatTime } from '../../lib/format';
 import type { ChatMessage } from '../../domain/models/chat';
@@ -13,6 +13,7 @@ interface Props {
   avatarUri?: string | null;
   isFirstInGroup?: boolean;
   onRetry?: () => void;
+  onImagePress?: (uri: string) => void;
 }
 
 const MessageBubble: React.FC<Props> = ({
@@ -22,14 +23,26 @@ const MessageBubble: React.FC<Props> = ({
   avatarUri,
   isFirstInGroup = true,
   onRetry,
+  onImagePress,
 }) => {
   const { theme } = useTheme();
-  const { colors, spacing, radius } = theme;
+  const { colors, spacing, typography } = theme as any;
+  const font = {
+    regular:
+      typography?.fontFamilyRegular ?? typography?.fontFamily ?? undefined,
+    medium:
+      typography?.fontFamilyMedium ?? typography?.fontFamily ?? undefined,
+  };
 
   const bubbleColor = isMine
     ? colors.primary
     : colors.surfaceMuted ?? `${colors.primary}0A`;
   const textColor = isMine ? '#FFFFFF' : colors.textPrimary;
+
+  const hasImage = !!message.imageUri;
+  const hasText = !!message.text && message.text.length > 0;
+  const sending = message.status === 'sending';
+  const failed = message.status === 'failed';
 
   return (
     <View
@@ -41,7 +54,6 @@ const MessageBubble: React.FC<Props> = ({
         gap: 6,
       }}
     >
-      {/* Avatar slot — only render avatar on first message in group */}
       {!isMine && (
         <View style={{ width: 28, height: 28 }}>
           {showAvatar && (
@@ -64,8 +76,9 @@ const MessageBubble: React.FC<Props> = ({
               ) : (
                 <Text
                   style={{
+                    fontFamily: font.medium,
                     fontSize: 11,
-                    fontWeight: '700',
+                    fontWeight: '500',
                     color: '#FFFFFF',
                   }}
                 >
@@ -81,31 +94,40 @@ const MessageBubble: React.FC<Props> = ({
         style={{
           maxWidth: '76%',
           borderRadius: 18,
-          // Tail: first message in group gets a flattened corner on the sender side
           borderTopLeftRadius: isMine ? 18 : isFirstInGroup ? 4 : 18,
           borderTopRightRadius: isMine ? (isFirstInGroup ? 4 : 18) : 18,
           backgroundColor: bubbleColor,
-          paddingHorizontal: spacing.md,
-          paddingTop: spacing.sm,
-          paddingBottom: 6,
+          paddingHorizontal: hasImage && !hasText ? 3 : spacing.md,
+          paddingTop: hasImage && !hasText ? 3 : spacing.sm,
+          paddingBottom: hasImage && !hasText ? 3 : 6,
+          overflow: 'hidden',
+          opacity: sending ? 0.7 : 1,
         }}
       >
-        {message.imageUri && (
-          <Image
-            source={{ uri: message.imageUri }}
-            style={{
-              width: 200,
-              height: 200,
-              borderRadius: 12,
-              marginBottom: message.text ? spacing.sm : 0,
-            }}
-          />
+        {hasImage && (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => onImagePress?.(message.imageUri!)}
+            disabled={!onImagePress || sending}
+          >
+            <Image
+              source={{ uri: message.imageUri! }}
+              style={{
+                width: 220,
+                height: 220,
+                borderRadius: hasText ? 12 : 15,
+                marginBottom: hasText ? spacing.sm : 0,
+                backgroundColor: colors.surfaceMuted,
+              }}
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
         )}
 
-        {message.text ? (
+        {hasText && (
           <Text
-            variant="body"
             style={{
+              fontFamily: font.regular,
               color: textColor,
               fontSize: 14,
               lineHeight: 20,
@@ -113,34 +135,45 @@ const MessageBubble: React.FC<Props> = ({
           >
             {message.text}
           </Text>
-        ) : null}
+        )}
 
-        {/* Meta row: time + status */}
         <View
           style={{
             flexDirection: 'row',
             justifyContent: 'flex-end',
             alignItems: 'center',
             gap: 4,
-            marginTop: 3,
+            marginTop: hasImage && !hasText ? 4 : 3,
+            paddingHorizontal: hasImage && !hasText ? 6 : 0,
           }}
         >
           <Text
-            variant="caption"
             style={{
+              fontFamily: font.regular,
               color: isMine ? 'rgba(255,255,255,0.65)' : colors.textMuted,
               fontSize: 10,
             }}
           >
             {formatTime(message.createdAt)}
           </Text>
-          {message.status === 'failed' && isMine && (
+          {sending && isMine && (
+            <ActivityIndicator
+              size="small"
+              color="rgba(255,255,255,0.65)"
+              style={{ transform: [{ scale: 0.6 }] }}
+            />
+          )}
+          {failed && isMine && (
             <TouchableOpacity onPress={onRetry} hitSlop={6}>
               <Text
-                variant="caption"
-                style={{ color: colors.danger, fontSize: 10 }}
+                style={{
+                  fontFamily: font.regular,
+                  color: isMine ? '#FFD5D5' : colors.danger,
+                  fontSize: 10,
+                  fontWeight: '600',
+                }}
               >
-                · retry
+                · {require('../../i18n').i18n.t('chat.retry', { defaultValue: 'retry' })}
               </Text>
             </TouchableOpacity>
           )}

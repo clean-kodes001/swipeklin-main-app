@@ -1,7 +1,7 @@
 // src/ui/Pill.tsx
 import React from 'react';
 import { View, ViewStyle } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 import { Text } from './Text';
 
 export type PillTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';

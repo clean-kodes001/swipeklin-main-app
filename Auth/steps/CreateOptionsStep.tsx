@@ -1,14 +1,28 @@
 // src/components/Auth/steps/CreateOptionsStep.tsx
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, BackHandler } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  BackHandler,
+  Platform,
+  Alert,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { Entypo, Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useTheme } from '../../Customer/src/theme';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { Text, Screen, Divider } from '@ui';
+import { useTheme } from '@theme';
+
 import { useAppTranslation } from '../../Customer/src/i18n';
-import { Text, Screen, Divider } from '../../Customer/src/ui';
-import type { AuthStackParamList } from '../../Customer/src/navigation/types';
+import { AuthStackParamList } from '../AuthNavigator';
+import { AppDispatch } from '../../Customer/src/state/store';
+import { RootState } from '../../Customer/src/state/slices/rootReducer';
+import { googleLoginAction } from '../../Customer/src/state/actions/onboarding/googleLogin';
+import { appleLoginAction } from '../../Customer/src/state/actions/onboarding/appleLogin';
+import { processError } from '../../Customer/src/lib/feedback/processError';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'CreateOptions'>;
 type Role = 'customer' | 'cleaner';
@@ -16,23 +30,23 @@ type Step = 'role' | 'method';
 
 const CreateOptionsStep: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { t } = useAppTranslation();
   const { colors, spacing, radius } = theme;
 
   const [step, setStep] = useState<Step>('role');
-  const [role, setRole] = useState<Role>('');
+  const [role, setRole] = useState<Role>('customer');
+  const pending = useSelector((s: RootState) => s.user.pending);
 
-  // ── Back handler: step back first, then navigate back ───
   useEffect(() => {
     const onBackPress = () => {
       if (step === 'method') {
         setStep('role');
         return true;
       }
-      return false; // let navigation handle it
+      return false;
     };
-
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
   }, [step]);
@@ -43,26 +57,44 @@ const CreateOptionsStep: React.FC = () => {
   };
 
   const handleBack = () => {
-    if (step === 'method') {
-      setStep('role');
-    } else {
-      navigation.goBack();
-    }
+    if (step === 'method') setStep('role');
+    else navigation.goBack();
   };
 
   const continueWithEmail = () => {
     navigation.navigate('SignupEmail', { role } as any);
   };
 
-  const continueWithSocial = (provider: 'google' | 'apple') => {
-    navigation.navigate('ProfilePhoto', {
-      signupData: { email: '', role, provider },
-    } as any);
+  const continueWithSocial = async (provider: 'google' | 'apple') => {
+    try {
+      if (provider === 'google') {
+        await dispatch(googleLoginAction()).unwrap();
+      } else {
+        if (Platform.OS !== 'ios') {
+          Alert.alert(
+            t('auth.create_options.apple_ios_only_title', {
+              defaultValue: 'iOS only',
+            }),
+            t('auth.create_options.apple_ios_only_body', {
+              defaultValue: 'Apple Sign-In is only available on iOS.',
+            }),
+          );
+          return;
+        }
+        await dispatch(appleLoginAction()).unwrap();
+      }
+    } catch (error: any) {
+      if (
+        error?.message !== 'Google sign-in cancelled' &&
+        error?.code !== 'ERR_CANCELED'
+      ) {
+        processError(error);
+      }
+    }
   };
 
   return (
     <Screen scroll padded>
-      {/* Back */}
       <TouchableOpacity
         onPress={handleBack}
         style={{ marginTop: spacing.md, width: 40 }}
@@ -71,30 +103,48 @@ const CreateOptionsStep: React.FC = () => {
         <Feather name="chevron-left" size={26} color={colors.textPrimary} />
       </TouchableOpacity>
 
-      {/* ── STEP 1: Role picker ──────────────────────────── */}
       {step === 'role' && (
         <>
           <Text
             variant="h1"
-            style={{ marginTop: spacing.lg, marginBottom: spacing.xs,textAlign:'center' }}
+            style={{
+              marginTop: spacing.lg,
+              marginBottom: spacing.xs,
+              textAlign: 'center',
+            }}
           >
-            How will you use SwipeKlin?
+            {t('auth.create_options.role_title', {
+              defaultValue: 'How will you use SwipeKlin?',
+            })}
           </Text>
           <Text
             variant="body"
             color="textSecondary"
-            style={{ marginBottom: spacing.xl,textAlign:'center',marginTop:15 }}
+            style={{
+              marginBottom: spacing.xl,
+              textAlign: 'center',
+              marginTop: 15,
+            }}
           >
-            Choose how you’d like to get started.
+            {t('auth.create_options.role_subtitle', {
+              defaultValue: "Choose how you'd like to get started.",
+            })}
           </Text>
 
           <RoleCard
             active={role === 'customer'}
             onPress={() => goToMethod('customer')}
             icon="home"
-            title="User"
-            subtitle="Book a cleaner for your home"
-            description="Find, schedule, and manage your clean in just a few taps."
+            title={t('auth.create_options.role_user_title', {
+              defaultValue: 'User',
+            })}
+            subtitle={t('auth.create_options.role_user_subtitle', {
+              defaultValue: 'Book a cleaner for your home',
+            })}
+            description={t('auth.create_options.role_user_description', {
+              defaultValue:
+                'Find, schedule, and manage your clean in just a few taps.',
+            })}
           />
 
           <View style={{ height: spacing.md }} />
@@ -103,24 +153,23 @@ const CreateOptionsStep: React.FC = () => {
             active={role === 'cleaner'}
             onPress={() => goToMethod('cleaner')}
             icon="bucket"
-            title="Cleaner"
-            subtitle="Provide cleaning service"
-            description="Choose your availability, accept opportunities, and manage your work, and get paid in the app"
+            title={t('auth.create_options.role_cleaner_title', {
+              defaultValue: 'Cleaner',
+            })}
+            subtitle={t('auth.create_options.role_cleaner_subtitle', {
+              defaultValue: 'Provide cleaning service',
+            })}
+            description={t('auth.create_options.role_cleaner_description', {
+              defaultValue:
+                'Choose your availability, accept opportunities, and manage your work, and get paid in the app',
+            })}
           />
-
-         
         </>
       )}
 
-      {/* ── STEP 2: Signup method ────────────────────────── */}
       {step === 'method' && (
         <>
-          <View
-            style={{
-              marginTop: spacing.lg,
-              marginBottom: spacing.xl,
-            }}
-          >
+          <View style={{ marginTop: spacing.lg, marginBottom: spacing.xl }}>
             <View
               style={{
                 flexDirection: 'row',
@@ -151,13 +200,18 @@ const CreateOptionsStep: React.FC = () => {
                   color="textMuted"
                   style={{ fontSize: 14 }}
                 >
-                  Signing up as
+                  {t('auth.create_options.signing_up_as', {
+                    defaultValue: 'Signing up as',
+                  })}
                 </Text>
-                <Text
-                  variant="h2"
-                  style={{ fontSize: 21 }}
-                >
-                  {role === 'cleaner' ? 'Cleaner' : 'User'}
+                <Text variant="h2" style={{ fontSize: 21 }}>
+                  {role === 'cleaner'
+                    ? t('auth.create_options.role_cleaner_title', {
+                        defaultValue: 'Cleaner',
+                      })
+                    : t('auth.create_options.role_user_title', {
+                        defaultValue: 'User',
+                      })}
                 </Text>
               </View>
               <TouchableOpacity
@@ -165,33 +219,45 @@ const CreateOptionsStep: React.FC = () => {
                 style={{ marginLeft: 'auto' }}
                 hitSlop={8}
               >
-                <Text
-                  variant="h2"
-                  color="primary"
-                  style={{ fontSize: 14 }}
-                >
-                  Change
+                <Text variant="h2" color="primary" style={{ fontSize: 14 }}>
+                  {t('common.change', { defaultValue: 'Change' })}
                 </Text>
               </TouchableOpacity>
             </View>
 
-            <Text variant="h1" style={{ marginBottom: spacing.xs,marginTop:'8%',fontSize:31 }}>
-              {t('auth.create_options.title')}
+            <Text
+              variant="h1"
+              style={{
+                marginBottom: spacing.xs,
+                marginTop: '8%',
+                fontSize: 31,
+              }}
+            >
+              {t('auth.create_options.title', {
+                defaultValue: 'Create your account',
+              })}
             </Text>
-            <Text variant="body" color="textSecondary" style={{fontSize:16}}>
-              Choose how you'd like to create your SwipeKlin account.
+            <Text variant="body" color="textSecondary" style={{ fontSize: 16 }}>
+              {t('auth.create_options.method_subtitle', {
+                defaultValue:
+                  "Choose how you'd like to create your SwipeKlin account.",
+              })}
             </Text>
           </View>
 
-          <View style={{marginTop:50}} />
+          <View style={{ marginTop: 50 }} />
 
-          {/* Signup methods — all borderless, consistent style */}
           <MethodButton
-            label={t('auth.create_options.with_email')}
+            label={t('auth.create_options.with_email', {
+              defaultValue: 'Continue with Email',
+            })}
             leftIcon={<Feather name="mail" size={20} color={colors.primary} />}
-            rightIcon={<Feather name="chevron-right" size={20} color={colors.primary} />}
+            rightIcon={
+              <Feather name="chevron-right" size={20} color={colors.primary} />
+            }
             variant="filled"
             onPress={continueWithEmail}
+            disabled={pending}
           />
 
           <View
@@ -209,7 +275,7 @@ const CreateOptionsStep: React.FC = () => {
               color="textMuted"
               style={{ marginHorizontal: spacing.md }}
             >
-              {t('common.or')}
+              {t('common.or', { defaultValue: 'or' })}
             </Text>
             <View style={{ flex: 1 }}>
               <Divider />
@@ -217,7 +283,9 @@ const CreateOptionsStep: React.FC = () => {
           </View>
 
           <MethodButton
-            label={'Continue with Google'}
+            label={t('auth.create_options.with_google', {
+              defaultValue: 'Continue with Google',
+            })}
             leftIcon={
               <Image
                 source={require('../../assets/images/google-icon.png')}
@@ -225,14 +293,23 @@ const CreateOptionsStep: React.FC = () => {
                 contentFit="contain"
               />
             }
-            rightIcon={<Feather name="chevron-right" size={20} color={colors.textMuted} />}
+            rightIcon={
+              <Feather
+                name="chevron-right"
+                size={20}
+                color={colors.textMuted}
+              />
+            }
             onPress={() => continueWithSocial('google')}
+            disabled={pending}
           />
 
           <View style={{ height: spacing.sm }} />
 
           <MethodButton
-            label={'Continue with Apple'}
+            label={t('auth.create_options.with_apple', {
+              defaultValue: 'Continue with Apple',
+            })}
             leftIcon={
               <Image
                 source={require('../../assets/images/apple-icon.png')}
@@ -240,8 +317,15 @@ const CreateOptionsStep: React.FC = () => {
                 contentFit="contain"
               />
             }
-            rightIcon={<Feather name="chevron-right" size={20} color={colors.textMuted} />}
+            rightIcon={
+              <Feather
+                name="chevron-right"
+                size={20}
+                color={colors.textMuted}
+              />
+            }
             onPress={() => continueWithSocial('apple')}
+            disabled={pending}
           />
         </>
       )}
@@ -249,7 +333,6 @@ const CreateOptionsStep: React.FC = () => {
   );
 };
 
-// ── Role card ──────────────────────────────────────────────
 const RoleCard: React.FC<{
   active: boolean;
   onPress: () => void;
@@ -260,7 +343,6 @@ const RoleCard: React.FC<{
 }> = ({ active, onPress, icon, title, subtitle, description }) => {
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
-
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -275,11 +357,7 @@ const RoleCard: React.FC<{
       }}
     >
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.sm,
-        }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
       >
         <View
           style={{
@@ -322,7 +400,6 @@ const RoleCard: React.FC<{
           color={active ? colors.primary : colors.textMuted}
         />
       </View>
-
       <Text
         variant="caption"
         color="textSecondary"
@@ -334,22 +411,29 @@ const RoleCard: React.FC<{
   );
 };
 
-// ── Method button (borderless, like Google/Apple) ─────────
 const MethodButton: React.FC<{
   label: string;
   leftIcon: React.ReactNode;
   rightIcon?: React.ReactNode;
   onPress: () => void;
   variant?: 'outline' | 'filled';
-}> = ({ label, leftIcon, rightIcon, onPress, variant = 'outline' }) => {
+  disabled?: boolean;
+}> = ({
+  label,
+  leftIcon,
+  rightIcon,
+  onPress,
+  variant = 'outline',
+  disabled,
+}) => {
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
-  
   const isFilled = variant === 'filled';
 
   return (
     <TouchableOpacity
       onPress={onPress}
+      disabled={disabled}
       activeOpacity={0.75}
       style={{
         flexDirection: 'row',
@@ -360,29 +444,31 @@ const MethodButton: React.FC<{
         borderColor: colors.border,
         backgroundColor: isFilled ? `${colors.primary}15` : 'transparent',
         paddingHorizontal: spacing.lg,
+        opacity: disabled ? 0.6 : 1,
       }}
     >
-      {/* Invisible spacer to keep the center content perfectly balanced */}
       <View style={{ width: 20 }} />
-
-      {/* Centered Content */}
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing.sm,
+        }}
+      >
         {leftIcon}
         <Text
           variant="h1"
-          style={{ 
-            fontSize: 16, 
-            color: isFilled ? colors.primary : colors.textPrimary ,
+          style={{
+            fontSize: 16,
+            color: isFilled ? colors.primary : colors.textPrimary,
           }}
         >
           {label}
         </Text>
       </View>
-
-      {/* Right Icon */}
-      <View style={{ width: 20, alignItems: 'flex-end' }}>
-        {rightIcon}
-      </View>
+      <View style={{ width: 20, alignItems: 'flex-end' }}>{rightIcon}</View>
     </TouchableOpacity>
   );
 };

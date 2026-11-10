@@ -1,4 +1,4 @@
-// src/components/Profile/InviteFriendsScreen.tsx
+// Customer/src/components/Profile/InviteFriendsScreen.tsx
 import React from 'react';
 import { View, ScrollView, Share, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -7,18 +7,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
 import { useSelector } from 'react-redux';
 
-import { useTheme } from '../../theme';
+import { Text, Button, Screen, AppBar, Card } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Screen, AppBar, Card, Divider } from '../../ui';
-import { mockUser } from '../../domain/mocks/mockUser';
-import type { RootState } from '../../state/store';
 import type { ProfileStackParamList } from '../../navigation/ProfileStack';
+import type { RootState } from '../../state/slices/rootReducer';
+import { processSuccess } from '../../lib/feedback/processSuccess';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList, 'InviteFriends'>;
-
-// TODO: replace with real referral code from API
-const getReferralCode = (firstName: string) =>
-  `${firstName.toUpperCase().slice(0, 4)}-SK2026`;
 
 export default function InviteFriendsScreen() {
   const navigation = useNavigation<Nav>();
@@ -26,12 +22,12 @@ export default function InviteFriendsScreen() {
   const { t } = useAppTranslation();
   const { colors, spacing, radius } = theme;
 
-  const user = useSelector((s: RootState) => s.user.user) ?? mockUser;
-  const code = getReferralCode(user.firstName);
+  const user = useSelector((s: RootState) => s.user.user);
+  const code = (user as any)?.referral_code ?? 'SK-REFERRAL';
 
   const copy = async () => {
     await Clipboard.setStringAsync(code);
-    // Alert optional; toast in real impl
+    processSuccess(t('toasts.copied', { defaultValue: 'Copied to clipboard' }));
   };
 
   const share = async () => {
@@ -45,10 +41,17 @@ export default function InviteFriendsScreen() {
   return (
     <Screen padded={false}>
       <View style={{ paddingHorizontal: spacing.lg }}>
-        <AppBar title={t('inviteFriends.title')} onBack={() => navigation.goBack()} />
+        <AppBar
+          title={t('inviteFriends.title')}
+          onBack={() => navigation.goBack()}
+        />
       </View>
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.huge, gap: spacing.md }}
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingBottom: spacing.huge,
+          gap: spacing.md,
+        }}
         showsVerticalScrollIndicator={false}
       >
         <View
@@ -57,7 +60,7 @@ export default function InviteFriendsScreen() {
             height: 96,
             borderRadius: 48,
             alignSelf: 'center',
-            backgroundColor: colors.primarySoft,
+            backgroundColor: colors.primarySoft ?? `${colors.primary}14`,
             alignItems: 'center',
             justifyContent: 'center',
             marginVertical: spacing.lg,
@@ -66,13 +69,24 @@ export default function InviteFriendsScreen() {
           <Feather name="gift" size={40} color={colors.primary} />
         </View>
 
-        <Text variant="h2" align="center">{t('inviteFriends.heading')}</Text>
-        <Text variant="body" color="textSecondary" align="center" style={{ marginTop: spacing.sm }}>
+        <Text variant="h2" align="center">
+          {t('inviteFriends.heading')}
+        </Text>
+        <Text
+          variant="body"
+          color="textSecondary"
+          align="center"
+          style={{ marginTop: spacing.sm }}
+        >
           {t('inviteFriends.description')}
         </Text>
 
         <Card>
-          <Text variant="label" color="textSecondary" style={{ marginBottom: spacing.xs }}>
+          <Text
+            variant="label"
+            color="textSecondary"
+            style={{ marginBottom: spacing.xs }}
+          >
             {t('inviteFriends.referral_code_label')}
           </Text>
           <View
@@ -97,12 +111,23 @@ export default function InviteFriendsScreen() {
 
         <Button
           label={t('inviteFriends.invite_button')}
-          leftIcon={<Feather name="share-2" size={16} color={colors.textOnPrimary} />}
+          leftIcon={
+            <Feather
+              name="share-2"
+              size={16}
+              color={colors.textOnPrimary ?? '#fff'}
+            />
+          }
           onPress={share}
           size="lg"
         />
 
-        <Text variant="caption" color="textMuted" align="center" style={{ marginTop: spacing.sm }}>
+        <Text
+          variant="caption"
+          color="textMuted"
+          align="center"
+          style={{ marginTop: spacing.sm }}
+        >
           {t('inviteFriends.terms')}
         </Text>
       </ScrollView>

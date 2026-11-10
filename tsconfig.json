@@ -3,10 +3,11 @@
   "compilerOptions": {
     "jsx": "react",
     "strict": true,
-     "paths": {
-      "@theme": ["./Customer/src/theme"],
+    "paths": {
+      "@theme": ["./theme"],
       "@ui":    ["./Customer/src/ui"],
       "@lib":   ["./Customer/src/lib"],
+      "@i18n":  ["./i18n"],
       "@/*":    ["./src/*"]
     }
   }

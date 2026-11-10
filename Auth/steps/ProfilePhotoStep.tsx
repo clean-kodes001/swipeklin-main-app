@@ -1,16 +1,24 @@
 // src/components/Auth/steps/ProfilePhotoStep.tsx
 import React, { useState } from 'react';
-import { View, TouchableOpacity, Image as RNImage, Alert, Modal, StyleSheet, Pressable } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  Image as RNImage,
+  Alert,
+  Modal,
+  StyleSheet,
+  Pressable,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../../Customer/src/theme';
+import { AuthStackParamList } from '../AuthNavigator';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../Customer/src/i18n';
-import { Text, Button, Screen } from '../../Customer/src/ui';
+import { Button, Screen, Text } from '@ui';
 import { HeaderWithStep } from './_shared';
-import type { AuthStackParamList } from '../../Customer/src/navigation/types';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'ProfilePhoto'>;
 type Route = RouteProp<AuthStackParamList, 'ProfilePhoto'>;
@@ -23,7 +31,7 @@ const ProfilePhotoStep: React.FC = () => {
   const { colors, spacing, radius } = theme;
   const insets = useSafeAreaInsets();
 
-  const [photoUri, setPhotoUri] = React.useState<string | null>(null);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isSheetVisible, setIsSheetVisible] = useState(false);
 
   const handleImageResult = (result: ImagePicker.ImagePickerResult) => {
@@ -36,7 +44,12 @@ const ProfilePhotoStep: React.FC = () => {
   const takeSelfie = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert(t('errors.generic'), 'Camera permission is required to take a selfie.');
+      Alert.alert(
+        t('errors.generic', { defaultValue: 'Something went wrong' }),
+        t('auth.profile_photo.camera_permission', {
+          defaultValue: 'Camera permission is required to take a selfie.',
+        }),
+      );
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -52,7 +65,13 @@ const ProfilePhotoStep: React.FC = () => {
   const chooseFromGallery = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert(t('errors.generic'), t('auth.profile_photo.permission_denied'));
+      Alert.alert(
+        t('errors.generic', { defaultValue: 'Something went wrong' }),
+        t('auth.profile_photo.permission_denied', {
+          defaultValue:
+            'Photo library access is required to choose a photo from your gallery.',
+        }),
+      );
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -65,9 +84,11 @@ const ProfilePhotoStep: React.FC = () => {
   };
 
   const next = () => {
-    if (!photoUri) return;
     navigation.navigate('ProfileDetails', {
-      signupData: { ...route.params.signupData, photoUri },
+      signupData: {
+        ...route.params.signupData,
+        ...(photoUri ? { photoUri } : {}),
+      },
     });
   };
 
@@ -75,10 +96,19 @@ const ProfilePhotoStep: React.FC = () => {
     <Screen padded scroll>
       <HeaderWithStep onBack={() => navigation.goBack()} active={3} />
       <Text variant="h1" style={{ marginBottom: spacing.xs }}>
-        {t('auth.profile_photo.title')}
+        {t('auth.profile_photo.title', {
+          defaultValue: 'Add a profile photo',
+        })}
       </Text>
-      <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xxl }}>
-        Help cleaners recognize you when they arrive. You can update or change your photo anytime.
+      <Text
+        variant="body"
+        color="textSecondary"
+        style={{ marginBottom: spacing.xxl }}
+      >
+        {t('auth.profile_photo.subtitle', {
+          defaultValue:
+            'Help cleaners recognize you when they arrive. You can update or change your photo anytime.',
+        })}
       </Text>
 
       <View style={{ alignItems: 'center', marginTop: spacing.xl }}>
@@ -99,19 +129,40 @@ const ProfilePhotoStep: React.FC = () => {
           }}
         >
           {photoUri ? (
-            <RNImage source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} />
+            <RNImage
+              source={{ uri: photoUri }}
+              style={{ width: '100%', height: '100%' }}
+            />
           ) : (
             <Feather name="camera" size={36} color={colors.primary} />
           )}
         </TouchableOpacity>
-        
-        <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
-          {photoUri ? 'Looking good!' : 'Tap to add a photo'}
+
+        <Text
+          variant="caption"
+          color="textMuted"
+          style={{ marginTop: spacing.sm }}
+        >
+          {photoUri
+            ? t('auth.profile_photo.looking_good', {
+                defaultValue: 'Looking good!',
+              })
+            : t('auth.profile_photo.tap_to_add', {
+                defaultValue: 'Tap to add a photo',
+              })}
         </Text>
 
         <View style={{ width: '100%', marginTop: spacing.xl }}>
           <Button
-            label={photoUri ? t('auth.profile_photo.change') : t('auth.profile_photo.upload')}
+            label={
+              photoUri
+                ? t('auth.profile_photo.change', {
+                    defaultValue: 'Change photo',
+                  })
+                : t('auth.profile_photo.upload', {
+                    defaultValue: 'Upload photo',
+                  })
+            }
             onPress={() => setIsSheetVisible(true)}
             variant="primary"
             size="lg"
@@ -119,7 +170,21 @@ const ProfilePhotoStep: React.FC = () => {
 
           {photoUri && (
             <Button
-              label={t('auth.profile_photo.continue')}
+              label={t('auth.profile_photo.continue', {
+                defaultValue: 'Continue',
+              })}
+              onPress={next}
+              variant="ghost"
+              size="lg"
+              style={{ marginTop: spacing.sm }}
+            />
+          )}
+
+          {!photoUri && (
+            <Button
+              label={t('auth.profile_photo.skip', {
+                defaultValue: 'Skip for now',
+              })}
               onPress={next}
               variant="ghost"
               size="lg"
@@ -129,7 +194,6 @@ const ProfilePhotoStep: React.FC = () => {
         </View>
       </View>
 
-      {/* Custom Bottom Sheet */}
       <Modal
         visible={isSheetVisible}
         transparent
@@ -138,8 +202,11 @@ const ProfilePhotoStep: React.FC = () => {
         onRequestClose={() => setIsSheetVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <Pressable style={styles.modalDismissArea} onPress={() => setIsSheetVisible(false)} />
-          
+          <Pressable
+            style={styles.modalDismissArea}
+            onPress={() => setIsSheetVisible(false)}
+          />
+
           <View
             style={[
               styles.bottomSheet,
@@ -151,50 +218,73 @@ const ProfilePhotoStep: React.FC = () => {
               },
             ]}
           >
-            {/* Drag Handle */}
             <View style={styles.dragHandle} />
 
-            <Text variant="h2" style={{ marginBottom: spacing.lg, textAlign: 'center' }}>
-              Add a Profile Photo
+            <Text
+              variant="h2"
+              style={{ marginBottom: spacing.lg, textAlign: 'center' }}
+            >
+              {t('auth.profile_photo.sheet_title', {
+                defaultValue: 'Add a Profile Photo',
+              })}
             </Text>
 
-            {/* Take Selfie Option */}
             <TouchableOpacity
               onPress={takeSelfie}
               style={[
                 styles.sheetOption,
-                { borderColor: colors.border, borderRadius: radius.md, marginBottom: spacing.md },
+                {
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  marginBottom: spacing.md,
+                },
               ]}
             >
-              <View style={[styles.iconContainer, { backgroundColor: colors.primary + '15' }]}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: colors.primary + '15' },
+                ]}
+              >
                 <Feather name="camera" size={20} color={colors.primary} />
               </View>
               <Text variant="body" style={{ flex: 1, fontWeight: '500' }}>
-                Take a Selfie
+                {t('auth.profile_photo.take_selfie', {
+                  defaultValue: 'Take a Selfie',
+                })}
               </Text>
               <Feather name="chevron-right" size={20} color={colors.textMuted} />
             </TouchableOpacity>
 
-            {/* Choose from Gallery Option */}
             <TouchableOpacity
               onPress={chooseFromGallery}
               style={[
                 styles.sheetOption,
-                { borderColor: colors.border, borderRadius: radius.md, marginBottom: spacing.md },
+                {
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  marginBottom: spacing.md,
+                },
               ]}
             >
-              <View style={[styles.iconContainer, { backgroundColor: colors.primary + '15' }]}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: colors.primary + '15' },
+                ]}
+              >
                 <Feather name="image" size={20} color={colors.primary} />
               </View>
               <Text variant="body" style={{ flex: 1, fontWeight: '500' }}>
-                Choose from Gallery
+                {t('auth.profile_photo.choose_from_gallery', {
+                  defaultValue: 'Choose from Gallery',
+                })}
               </Text>
               <Feather name="chevron-right" size={20} color={colors.textMuted} />
             </TouchableOpacity>
 
-            {/* Cancel Button */}
             <Button
-              label="Cancel"
+              label={t('common.cancel', { defaultValue: 'Cancel' })}
               onPress={() => setIsSheetVisible(false)}
               variant="ghost"
               size="md"
@@ -213,9 +303,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
-  modalDismissArea: {
-    flex: 1,
-  },
+  modalDismissArea: { flex: 1 },
   bottomSheet: {
     paddingHorizontal: 24,
     paddingTop: 12,
@@ -244,6 +332,5 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
 });
-
 
 export default ProfilePhotoStep;

@@ -1,7 +1,7 @@
 // src/ui/IconButton.tsx
 import React from 'react';
 import { Pressable, PressableProps, StyleSheet } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface IconButtonProps extends Omit<PressableProps, 'style'> {
   icon: React.ReactNode;

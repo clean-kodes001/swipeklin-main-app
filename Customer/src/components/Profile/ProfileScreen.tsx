@@ -1,19 +1,19 @@
 // src/components/Profile/ProfileScreen.tsx
 import React, { useEffect, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, Alert, Animated, Easing } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { View, ScrollView, TouchableOpacity, Alert, Animated, Easing, Platform, Linking } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text, Screen, AppBar, Card, Avatar, Divider } from '../../ui';
-import { mockUser } from '../../domain/mocks/mockUser';
 import { logout } from '../../state/slices/userSlice';
 import { storage, KEYS } from '../../lib/storage';
 import type { RootState } from '../../state/store';
 import type { ProfileStackParamList } from '../../navigation/ProfileStack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList, 'ProfileHome'>;
 
@@ -140,7 +140,8 @@ export default function ProfileScreen() {
   const { t } = useAppTranslation();
   const { colors, spacing } = theme;
 
-  const user = useSelector((s: RootState) => s.user.user) ?? mockUser;
+  // Real user from the store — never fall back to mockUser
+  const user: any = useSelector((s: RootState) => s.user.user);
 
   // Hero card entrance
   const heroOpacity = useRef(new Animated.Value(0)).current;
@@ -162,23 +163,39 @@ export default function ProfileScreen() {
     ]).start();
   }, [heroOpacity, heroTranslate]);
 
+  // ── Normalized fields (backend uses snake_case) ──────────
+  const firstName = user?.first_name ?? '';
+  const lastName = user?.last_name ?? '';
+  const fullName = `${firstName} ${lastName}`.trim();
+  const email = user?.email ?? '';
+  const phone = user?.phone ?? '';
+  const address = user?.address ?? '';
+  const postalCode = user?.postal_code ?? '';
+  const avatarUri = user?.avatar_url ?? user?.avatar ?? undefined;
+
+  // If the backend hasn't returned yet, show a neutral placeholder
+  const displayName = fullName || t('profile.unknown_user', { defaultValue: 'Your name' });
+
   const handleLogout = () => {
-    Alert.alert(t('profile.menu.logout'), t('profile.logout.confirm'), [
-      { text: t('common.no'), style: 'cancel' },
-      {
-        text: t('common.yes'),
-        style: 'destructive',
-        onPress: async () => {
-          await storage.remove(KEYS.ACCESS_TOKEN);
-          dispatch(logout());
-        },
+  Alert.alert(t('profile.menu.logout'), t('profile.logout.confirm'), [
+    { text: t('common.no'), style: 'cancel' },
+    {
+      text: t('common.yes'),
+      style: 'destructive',
+      onPress: async () => {
+        await storage.remove(KEYS.ACCESS_TOKEN);
+        await storage.remove(KEYS.USER);
+        await storage.remove(KEYS.IS_LOGGED_IN);
+        await AsyncStorage.removeItem('user').catch(() => {});
+        await AsyncStorage.removeItem('is_logged_in').catch(() => {});
+        dispatch(logout());
       },
-    ]);
-  };
+    },
+  ]);
+};
 
   return (
     <Screen padded={false}>
-      {/* ── Header: back button ─────────────────────────── */}
       <View style={{ paddingHorizontal: spacing.lg }}>
         <AppBar
           title={t('profile.title')}
@@ -204,18 +221,30 @@ export default function ProfileScreen() {
               onPress={() => navigation.navigate('EditProfile')}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Avatar
-                  name={`${user.firstName} ${user.lastName}`}
-                  uri={user.avatar}
-                  size={64}
-                />
+                <Avatar name={displayName} uri={avatarUri} size={64} />
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
-                  <Text variant="h3">
-                    {user.firstName} {user.lastName}
+                  <Text variant="h3" numberOfLines={1}>
+                    {displayName}
                   </Text>
-                  <Text variant="bodySmall" color="textSecondary" numberOfLines={1}>
-                    {user.email}
-                  </Text>
+                  {email ? (
+                    <Text
+                      variant="bodySmall"
+                      color="textSecondary"
+                      numberOfLines={1}
+                    >
+                      {email}
+                    </Text>
+                  ) : null}
+                  {phone ? (
+                    <Text
+                      variant="caption"
+                      color="textMuted"
+                      numberOfLines={1}
+                      style={{ marginTop: 2 }}
+                    >
+                      {phone}
+                    </Text>
+                  ) : null}
                 </View>
                 <View
                   style={{
@@ -231,31 +260,36 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* Quick stats row */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  marginTop: spacing.md,
-                  paddingTop: spacing.md,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.divider,
-                }}
-              >
-                <Stat
-                  label="Bookings"
-                  value={String((user as any).totalBookings ?? 0)}
-                />
-                <View style={{ width: 1, backgroundColor: colors.divider }} />
-                <Stat
-                  label="Rating"
-                  value={`★ ${((user as any).rating ?? 5).toFixed(1)}`}
-                />
-                <View style={{ width: 1, backgroundColor: colors.divider }} />
-                <Stat
-                  label="Member since"
-                  value={(user as any).joinedYear ?? '2024'}
-                />
-              </View>
+              {/* Address row — only when present */}
+              {address ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-start',
+                    gap: 6,
+                    marginTop: spacing.md,
+                    paddingTop: spacing.md,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.divider,
+                  }}
+                >
+                  <Feather
+                    name="map-pin"
+                    size={13}
+                    color={colors.textMuted}
+                    style={{ marginTop: 2 }}
+                  />
+                  <Text
+                    variant="caption"
+                    color="textSecondary"
+                    numberOfLines={2}
+                    style={{ flex: 1 }}
+                  >
+                    {address}
+                    {postalCode ? ` · ${postalCode}` : ''}
+                  </Text>
+                </View>
+              ) : null}
             </TouchableOpacity>
           </Card>
         </Animated.View>
@@ -311,7 +345,47 @@ export default function ProfileScreen() {
             icon="trash-2"
             label={t('profile.menu.delete_account')}
             destructive
-            onPress={() => navigation.navigate('DeleteAccount')}
+              onPress={() => {
+                if (Platform.OS === 'web') {
+                  if (
+                    typeof window !== 'undefined' &&
+                    window.confirm(
+                      t('profile.delete_account_confirm'),
+                    )
+                  ) {
+                    window.location.href = 'https://swipeklin.com/data-safety';
+                  }
+                } else {
+                  Alert.alert(
+                    t('profile.delete_account_title'),
+                    t('profile.delete_account_confirm'),
+                    [
+                      {
+                        text: t('common.cancel'),
+                        style: 'cancel',
+                      },
+                      {
+                        text: t('profile.delete_account_proceed'),
+                        onPress: () => {
+                          Linking.openURL('https://swipeklin.com/data-safety');
+                        },
+                      },
+                    ],
+                  );
+                }
+              }}
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                width: '100%',
+                backgroundColor: '#fff',
+                paddingVertical: 16,
+                paddingHorizontal: 20,
+                borderRadius: 12,
+                marginTop: 12,
+              }}
           />
           <Divider />
           <MenuItem
@@ -322,7 +396,6 @@ export default function ProfileScreen() {
           />
         </Section>
 
-        {/* ── App version footer ──────────────────────────── */}
         <Text
           variant="caption"
           color="textMuted"
@@ -335,19 +408,3 @@ export default function ProfileScreen() {
     </Screen>
   );
 }
-
-// ── Stat sub-component ────────────────────────────────────
-const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => {
-  const { theme } = useTheme();
-  const { spacing } = theme;
-  return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text variant="title" style={{ fontSize: 16 }}>
-        {value}
-      </Text>
-      <Text variant="caption" color="textMuted" style={{ marginTop: 2 }}>
-        {label}
-      </Text>
-    </View>
-  );
-};

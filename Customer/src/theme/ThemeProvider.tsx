@@ -53,7 +53,7 @@ interface ThemeProviderProps {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   children,
-  defaultPreference = 'system',
+  defaultPreference = 'light',
 }) => {
   const [preference, setPreferenceState] =
     useState<ThemePreference>(defaultPreference);

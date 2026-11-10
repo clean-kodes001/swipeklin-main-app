@@ -13,7 +13,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../../Customer/src/theme';
+import { useTheme } from '@theme';
 import { Text } from '../../Customer/src/ui';
 
 interface Option {

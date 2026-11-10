@@ -1,4 +1,4 @@
-// src/state/slices/appSlice.ts
+// Customer/src/state/slices/appSlice.ts
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 interface AppState {
@@ -17,7 +17,10 @@ const appSlice = createSlice({
   name: 'app',
   initialState,
   reducers: {
-    setThemePreference(state, action: PayloadAction<AppState['themePreference']>) {
+    setThemePreference(
+      state,
+      action: PayloadAction<AppState['themePreference']>,
+    ) {
       state.themePreference = action.payload;
     },
     setLanguage(state, action: PayloadAction<AppState['language']>) {

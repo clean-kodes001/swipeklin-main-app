@@ -1,9 +1,8 @@
-// src/state/slices/activeCleanSlice.ts
+// Customer/src/state/slices/activeCleanSlice.ts
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import type { ActiveClean } from '../../domain/models/clean';
 
 interface ActiveCleanState {
-  clean: ActiveClean | null;
+  clean: any | null;
 }
 
 const initialState: ActiveCleanState = { clean: null };
@@ -12,7 +11,7 @@ const activeCleanSlice = createSlice({
   name: 'activeClean',
   initialState,
   reducers: {
-    setActiveClean(state, action: PayloadAction<ActiveClean | null>) {
+    setActiveClean(state, action: PayloadAction<any | null>) {
       state.clean = action.payload;
     },
     clearActiveClean(state) {

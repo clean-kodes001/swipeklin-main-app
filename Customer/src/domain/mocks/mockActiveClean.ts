@@ -4,7 +4,7 @@ import type { ActiveClean, CleanType, Cleaner } from '../models/clean';
 export const mockCleanTypes: CleanType[] = [
   {
     id: 1,
-    name: 'Standard Clean',
+    name: 'Basic Clean',
     description: 'General cleaning of your home.',
     basePrice: 65,
     perRoomPrice: 12,

@@ -7,7 +7,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface ModalProps extends Omit<RNModalProps, 'transparent'> {
   visible: boolean;

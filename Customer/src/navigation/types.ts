@@ -1,9 +1,8 @@
-// src/navigation/types.ts
+// Customer/src/navigation/types.ts
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 
-// ── Root ──────────────────────────────────────────────────────────────────
 export type RootStackParamList = {
   Splash: undefined;
   Onboard: undefined;
@@ -11,24 +10,26 @@ export type RootStackParamList = {
   Main: undefined;
 };
 
-// ── Auth ──────────────────────────────────────────────────────────────────
 export type AuthStackParamList = {
   Welcome: undefined;
   Login: undefined;
   CreateOptions: undefined;
-  SignupEmail: undefined;
-  VerifyOtp: { email: string };
-  CreatePassword: { email: string };
+  SignupEmail: { role?: 'customer' | 'cleaner' } | undefined;
+  VerifyOtp: { email: string; marketing?: boolean };
+  CreatePassword: { email: string; otp: string; marketing?: boolean };
   ProfilePhoto: { signupData: SignupPayload };
   ProfileDetails: { signupData: SignupPayload };
-  Congratulations: undefined;
 };
 
 export interface SignupPayload {
   email: string;
+  otp?: string;
   password?: string;
+  password_confirmation?: string;
   referral_code?: string;
   consent?: boolean;
+  marketing?: boolean;
+  device_name?: string;
   photoUri?: string | null;
   first_name?: string;
   other_name?: string;
@@ -40,10 +41,13 @@ export interface SignupPayload {
   address?: string;
   postal_code?: string;
   gender?: 'Male' | 'Female' | 'Other';
+  gender_id?: number;
   dob?: string;
+  country_id?: number;
+  state_id?: number;
+  city_id?: number;
 }
 
-// ── Tabs ──────────────────────────────────────────────────────────────────
 export type TabParamList = {
   Home: undefined;
   Schedule: undefined;
@@ -52,20 +56,18 @@ export type TabParamList = {
   Profile: undefined;
 };
 
-// ── Main stack (modals + details pushed above tabs) ──────────────────────
 export type MainStackParamList = {
   Tabs: undefined;
   BookingDetails: { bookingId: string };
   EditBooking: { bookingId: string };
-  HistoryDetails: { bookingId: string };   // ← add this
+  HistoryDetails: { bookingId: string };
   ActiveClean: { bookingId: string };
   ChatRoom: { bookingId: string };
-  Rating: { bookingId: string };
+  Rating: { bookingId: string; status?: number };
   PaymentDetails: { paymentId: string };
   PaymentMethod: undefined;
-  // ...any other routes
 };
-// ── Screen prop helpers ──────────────────────────────────────────────────
+
 export type RootStackScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
 

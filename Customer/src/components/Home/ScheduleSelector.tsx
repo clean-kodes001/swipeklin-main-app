@@ -1,7 +1,7 @@
 // src/components/Home/ScheduleSelector.tsx
 import React from 'react';
 import { View } from 'react-native';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text, Chip } from '../../ui';
 import {  TimePicker, TimeValue } from '../../ui/pickers/TimePicker';

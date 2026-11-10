@@ -8,14 +8,20 @@ import {
   ScrollView,
   Keyboard,
   KeyboardEvent,
-  Animated,
+  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../../Customer/src/theme';
 import { Text, Button, Input } from '../../Customer/src/ui';
+import { useAppTranslation } from '../../Customer/src/i18n';
+import {
+  autocompletePlaces,
+  fetchPlaceDetails,
+  PlacePrediction,
+} from '../../Customer/src/lib/places/GooglePlaces';
+import { useTheme } from '@theme';
 
 interface Props {
   visible: boolean;
@@ -24,14 +30,6 @@ interface Props {
   onClose: () => void;
   onConfirm: (fullAddress: string) => void;
 }
-
-const MOCK_SUGGESTIONS = [
-  { id: '1', line1: '45 Harbour St', line2: 'Toronto, ON M5J 2G4' },
-  { id: '2', line1: '100 King St W', line2: 'Toronto, ON M5X 1A9' },
-  { id: '3', line1: '88 Queen St E', line2: 'Toronto, ON M5C 1S6' },
-  { id: '4', line1: '12 Yonge St', line2: 'Toronto, ON M5E 1X7' },
-  { id: '5', line1: '250 Front St W', line2: 'Toronto, ON M5V 3L1' },
-];
 
 const AddressHelperModal: React.FC<Props> = ({
   visible,
@@ -42,22 +40,33 @@ const AddressHelperModal: React.FC<Props> = ({
 }) => {
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
+  const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
 
   const [query, setQuery] = useState(initial ?? '');
   const [unit, setUnit] = useState('');
+  const [suggestions, setSuggestions] = useState<PlacePrediction[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Keyboard height tracking
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Reset when the modal re-opens
   useEffect(() => {
     if (visible) {
       setQuery(initial ?? '');
       setUnit('');
+      setSuggestions([]);
+      setError(null);
+      setLoading(false);
+      setResolving(false);
     }
   }, [visible, initial]);
 
-  // Listen to keyboard events
+  // Keyboard tracking
   useEffect(() => {
     const onShow = (e: KeyboardEvent) => {
       setKeyboardHeight(e.endCoordinates.height);
@@ -81,30 +90,86 @@ const AddressHelperModal: React.FC<Props> = ({
     };
   }, []);
 
-  const suggestions =
-    query.length > 0
-      ? MOCK_SUGGESTIONS.filter(
-          (s) =>
-            s.line1.toLowerCase().includes(query.toLowerCase()) ||
-            s.line2.toLowerCase().includes(query.toLowerCase()),
-        )
-      : MOCK_SUGGESTIONS;
+  // Debounced Places autocomplete
+  useEffect(() => {
+    if (!visible) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
 
-  const pickSuggestion = (line1: string, line2: string) => {
-    const unitPart = unit.trim() ? `${unit.trim()}-` : '';
-    setQuery(`${unitPart}${line1}, ${line2}`);
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const preds = await autocompletePlaces(
+          trimmed,
+          countryCode.toLowerCase(),
+        );
+        setSuggestions(preds);
+      } catch (e) {
+        setSuggestions([]);
+        setError(
+          t('addressHelper.suggestions_error', {
+            defaultValue:
+              'Could not load suggestions. Check your connection.',
+          }),
+        );
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [query, countryCode, visible, t]);
+
+  const pickSuggestion = async (p: PlacePrediction) => {
     Keyboard.dismiss();
-  };
+    setResolving(true);
+    setError(null);
 
-  const confirm = () => {
-    if (query.trim()) {
-      Keyboard.dismiss();
-      onConfirm(query.trim());
+    try {
+      const details = await fetchPlaceDetails(p.place_id);
+      const formatted = details?.formatted_address ?? p.description;
+      const unitPart = unit.trim() ? `${unit.trim()}-` : '';
+      const fullAddress = unitPart ? `${unitPart}${formatted}` : formatted;
+      setQuery(fullAddress);
+      setSuggestions([]);
+      onConfirm(fullAddress);
+    } catch (e) {
+      setError(
+        t('addressHelper.details_error', {
+          defaultValue: 'Could not fetch address details. Please try again.',
+        }),
+      );
+    } finally {
+      setResolving(false);
     }
   };
 
-  // Sheet sits above keyboard when open
+  const confirm = () => {
+    const value = query.trim();
+    if (!value) return;
+    const unitPart = unit.trim() ? `${unit.trim()}-` : '';
+    const fullAddress = unitPart
+      ? value.startsWith(unitPart)
+        ? value
+        : `${unitPart}${value}`
+      : value;
+    Keyboard.dismiss();
+    onConfirm(fullAddress);
+  };
+
   const sheetBottomOffset = Math.max(keyboardHeight, insets.bottom);
+  const showSuggestions = query.trim().length >= 2;
 
   return (
     <Modal
@@ -115,7 +180,6 @@ const AddressHelperModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        {/* Backdrop */}
         <Pressable
           onPress={onClose}
           style={{
@@ -124,7 +188,6 @@ const AddressHelperModal: React.FC<Props> = ({
           }}
         />
 
-        {/* Sheet — paddingBottom moves it above keyboard */}
         <View
           style={{
             backgroundColor: colors.surface,
@@ -135,7 +198,6 @@ const AddressHelperModal: React.FC<Props> = ({
             maxHeight: '90%',
           }}
         >
-          {/* Handle */}
           <View
             style={{
               width: 36,
@@ -147,7 +209,6 @@ const AddressHelperModal: React.FC<Props> = ({
             }}
           />
 
-          {/* Header */}
           <View
             style={{
               paddingHorizontal: spacing.md,
@@ -155,18 +216,19 @@ const AddressHelperModal: React.FC<Props> = ({
             }}
           >
             <Text variant="h3" style={{ fontSize: 16, marginBottom: 4 }}>
-              Enter your address
+              {t('addressHelper.title', { defaultValue: 'Enter your address' })}
             </Text>
             <Text
               variant="caption"
               color="textMuted"
               style={{ fontSize: 11 }}
             >
-              Start typing to get suggestions
+              {t('addressHelper.subtitle', {
+                defaultValue: 'Start typing to get suggestions',
+              })}
             </Text>
           </View>
 
-          {/* Scrollable fields + suggestions */}
           <ScrollView
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
@@ -178,23 +240,31 @@ const AddressHelperModal: React.FC<Props> = ({
             }}
           >
             <Input
-              label="Unit / Apt (optional)"
-              placeholder="e.g. 12B"
+              label={t('addressHelper.unit_label', {
+                defaultValue: 'Unit / Apt (optional)',
+              })}
+              placeholder={t('addressHelper.unit_placeholder', {
+                defaultValue: 'e.g. 12B',
+              })}
               value={unit}
               onChangeText={setUnit}
               containerStyle={{ marginBottom: spacing.sm }}
             />
 
             <Input
-              label="Address"
-              placeholder="Street address"
+              label={t('addressHelper.address_label', {
+                defaultValue: 'Address',
+              })}
+              placeholder={t('addressHelper.address_placeholder', {
+                defaultValue: 'Street address',
+              })}
               leftIcon="search"
               value={query}
               onChangeText={setQuery}
-              containerStyle={{ marginBottom: spacing.md }}
+              containerStyle={{ marginBottom: spacing.sm }}
             />
 
-            {query.length > 0 && suggestions.length > 0 && (
+            {showSuggestions && (
               <View style={{ marginBottom: spacing.md }}>
                 <Text
                   variant="caption"
@@ -207,8 +277,11 @@ const AddressHelperModal: React.FC<Props> = ({
                     marginBottom: spacing.xs,
                   }}
                 >
-                  Suggestions
+                  {t('addressHelper.suggestions', {
+                    defaultValue: 'Suggestions',
+                  })}
                 </Text>
+
                 <View
                   style={{
                     borderRadius: radius.md,
@@ -217,76 +290,162 @@ const AddressHelperModal: React.FC<Props> = ({
                     overflow: 'hidden',
                   }}
                 >
-                  {suggestions.slice(0, 5).map((s, i) => (
-                    <Pressable
-                      key={s.id}
-                      onPress={() => pickSuggestion(s.line1, s.line2)}
+                  {/* Loading */}
+                  {loading && (
+                    <View
                       style={{
-                        flexDirection: 'row',
+                        paddingVertical: spacing.md,
                         alignItems: 'center',
+                        flexDirection: 'row',
+                        justifyContent: 'center',
                         gap: spacing.sm,
-                        paddingVertical: spacing.sm + 2,
-                        paddingHorizontal: spacing.md,
-                        borderBottomWidth:
-                          i < suggestions.slice(0, 5).length - 1 ? 0.5 : 0,
-                        borderBottomColor: colors.divider,
                       }}
                     >
+                      <ActivityIndicator size="small" color={colors.primary} />
+                      <Text
+                        variant="caption"
+                        color="textMuted"
+                        style={{ fontSize: 12 }}
+                      >
+                        {t('addressHelper.searching', {
+                          defaultValue: 'Searching…',
+                        })}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Error */}
+                  {!loading && error && (
+                    <View
+                      style={{
+                        paddingVertical: spacing.md,
+                        paddingHorizontal: spacing.md,
+                      }}
+                    >
+                      <Text
+                        variant="caption"
+                        color="danger"
+                        style={{ fontSize: 12 }}
+                      >
+                        {error}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Empty */}
+                  {!loading &&
+                    !error &&
+                    suggestions.length === 0 &&
+                    query.trim().length >= 2 && (
                       <View
                         style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 16,
-                          backgroundColor: `${colors.primary}14`,
-                          alignItems: 'center',
-                          justifyContent: 'center',
+                          paddingVertical: spacing.md,
+                          paddingHorizontal: spacing.md,
                         }}
                       >
-                        <Feather
-                          name="map-pin"
-                          size={14}
-                          color={colors.primary}
-                        />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          variant="bodySmall"
-                          numberOfLines={1}
-                          style={{ fontSize: 13, fontWeight: '600' }}
-                        >
-                          {s.line1}
-                        </Text>
                         <Text
                           variant="caption"
                           color="textMuted"
-                          numberOfLines={1}
-                          style={{ fontSize: 11, marginTop: 1 }}
+                          style={{ fontSize: 12 }}
                         >
-                          {s.line2}
+                          {t('addressHelper.no_matches', {
+                            defaultValue:
+                              'No matches. Keep typing or use this address as is.',
+                          })}
                         </Text>
                       </View>
-                      <Feather
-                        name="chevron-right"
-                        size={14}
-                        color={colors.textMuted}
-                      />
-                    </Pressable>
-                  ))}
+                    )}
+
+                  {/* Suggestions */}
+                  {!loading &&
+                    !error &&
+                    suggestions.slice(0, 5).map((s, i, arr) => (
+                      <Pressable
+                        key={s.place_id}
+                        onPress={() => pickSuggestion(s)}
+                        disabled={resolving}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: spacing.sm,
+                          paddingVertical: spacing.sm + 2,
+                          paddingHorizontal: spacing.md,
+                          borderBottomWidth: i < arr.length - 1 ? 0.5 : 0,
+                          borderBottomColor: colors.divider,
+                          opacity: resolving ? 0.6 : 1,
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 16,
+                            backgroundColor: `${colors.primary}14`,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Feather
+                            name="map-pin"
+                            size={14}
+                            color={colors.primary}
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            variant="bodySmall"
+                            numberOfLines={1}
+                            style={{ fontSize: 13, fontWeight: '600' }}
+                          >
+                            {s.structured_formatting?.main_text ??
+                              s.description}
+                          </Text>
+                          {s.structured_formatting?.secondary_text && (
+                            <Text
+                              variant="caption"
+                              color="textMuted"
+                              numberOfLines={1}
+                              style={{ fontSize: 11, marginTop: 1 }}
+                            >
+                              {s.structured_formatting.secondary_text}
+                            </Text>
+                          )}
+                        </View>
+                        {resolving ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={colors.primary}
+                          />
+                        ) : (
+                          <Feather
+                            name="chevron-right"
+                            size={14}
+                            color={colors.textMuted}
+                          />
+                        )}
+                      </Pressable>
+                    ))}
                 </View>
               </View>
             )}
           </ScrollView>
 
-          {/* Actions — pinned above keyboard via sheetBottomOffset padding */}
           <View style={{ paddingHorizontal: spacing.md }}>
             <Button
-              label="Use this address"
+              label={
+                resolving
+                  ? t('addressHelper.resolving', { defaultValue: 'Resolving…' })
+                  : t('addressHelper.use_address', {
+                      defaultValue: 'Use this address',
+                    })
+              }
               onPress={confirm}
-              disabled={!query.trim()}
+              disabled={!query.trim() || resolving}
+              loading={resolving}
               size="md"
             />
             <Button
-              label="Cancel"
+              label={t('addressHelper.cancel', { defaultValue: 'Cancel' })}
               variant="ghost"
               onPress={onClose}
               size="sm"

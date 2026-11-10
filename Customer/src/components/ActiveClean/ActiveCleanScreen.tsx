@@ -1,147 +1,168 @@
-// src/components/ActiveClean/ActiveCleanScreen.tsx
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  View,
-  ScrollView,
-  Alert,
-  Pressable,
-  Animated,
-  Easing,
-  LayoutAnimation,
-  Platform,
-  UIManager,
-} from 'react-native';
+// Customer/src/components/ActiveClean/ActiveCleanScreen.tsx
+import React, { useCallback, useMemo } from 'react';
+import { View, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather } from '@expo/vector-icons';
+import { useDispatch, useSelector } from 'react-redux';
 
-import { useTheme } from '../../theme';
+import { Text, Button, Screen, AppBar, Card, Pill } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Screen, AppBar, Card, Divider, Pill } from '../../ui';
-import { formatCurrency, formatDateTime } from '../../lib/format';
-import { mockActiveClean, mockCleaners } from '../../domain/mocks/mockActiveClean';
-import {
-  CLEAN_STATUS_LABEL,
-  CLEAN_STATUS_TONE,
-} from '../../domain/constants/statuses';
 import type { MainStackParamList } from '../../navigation/types';
-import type { CleanStatus } from '../../domain/models/clean';
+import type { AppDispatch } from '../../state/store';
+import type { RootState } from '../../state/slices/rootReducer';
 
-import CleanerCard from './CleanerCard';
-import TrackingMap from './TrackingMap';
 import SearchStateCard from './SearchStateCard';
+import TrackingMap from './TrackingMap';
+import CleanerCard from './CleanerCard';
 import AmendRequestSheet from './AmendRequestSheet';
+import AmendCountDown from './AmendCountDown';
 
-// Enable LayoutAnimation on Android
-if (
-  Platform.OS === 'android' &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+import { retryClean } from '../../state/actions/dashboard/retryClean';
+import { contactMe } from '../../state/actions/dashboard/contactMe';
+import { getClean } from '../../state/actions/dashboard/getClean';
+import { acceptAmend } from '../../state/actions/dashboard/acceptAmend';
+import { declineAmend } from '../../state/actions/dashboard/declineAmend';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
+type Translate = (key: string, opts?: { defaultValue?: string }) => string;
 
-const PROGRESS_STEPS: { key: CleanStatus | 'searching'; label: string; icon: any }[] = [
-  { key: 'searching', label: 'Searching', icon: 'search' },
-  { key: 'accepted', label: 'On the way', icon: 'navigation' },
-  { key: 'arrived', label: 'Arrived', icon: 'map-pin' },
-  { key: 'in_progress', label: 'Cleaning', icon: 'activity' },
-  { key: 'completed', label: 'Done', icon: 'check' },
-];
+const TAG = '[ActiveCleanScreen]';
+const log = (...args: any[]) => console.log(TAG, ...args);
 
-const statusRank: Record<string, number> = {
-  searching: 0,
-  pending: 0,
-  accepted: 1,
-  confirmed: 1,
-  arrived: 2,
-  in_progress: 3,
-  completed: 4,
-  cancelled: -1,
+const statusLabel = (status: number, t: Translate): string => {
+  switch (status) {
+    case 0: return t('active_clean.status.searching', { defaultValue: 'Searching' });
+    case 1: return t('active_clean.status.on_the_way', { defaultValue: 'On the way' });
+    case 2: return t('active_clean.status.rejected', { defaultValue: 'Rejected' });
+    case 3: return t('active_clean.status.arrived', { defaultValue: 'Arrived' });
+    case 4: return t('active_clean.status.cleaning', { defaultValue: 'Cleaning' });
+    case 5:
+    case 6:
+    case 12: return t('active_clean.status.cancelled', { defaultValue: 'Cancelled' });
+    case 7:
+    case 10: return t('active_clean.status.completed', { defaultValue: 'Completed' });
+    case 8: return t('active_clean.status.no_cleaner_found', { defaultValue: 'No cleaner found' });
+    case 9: return t('active_clean.status.declined', { defaultValue: 'Declined' });
+    case 11: return t('active_clean.status.amended', { defaultValue: 'Amended' });
+    default: return '—';
+  }
+};
+
+const STATUS_TONE: Record<number, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
+  0: 'info', 1: 'info', 2: 'danger', 3: 'info', 4: 'warning',
+  5: 'danger', 6: 'danger', 7: 'success', 8: 'neutral',
+  9: 'danger', 10: 'success', 11: 'info', 12: 'danger',
 };
 
 export default function ActiveCleanScreen() {
   const navigation = useNavigation<Nav>();
+  const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { t } = useAppTranslation();
   const { colors, spacing } = theme;
 
-  const [status, setStatus] = useState<CleanStatus>(mockActiveClean.status);
-  const [showAmend, setShowAmend] = useState(false);
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const clean = useSelector((s: RootState) => s.user.clean);
+  const cleanAmendPending = clean?.clean_amend?.status === 0;
 
-  const chevronRotate = useRef(new Animated.Value(0)).current;
+  const status: number = Number(clean?.clean_cleaners_status ?? 0);
+  const isFailed = Number(clean?.status) === 8;
+  const activeWorker = clean?.clean_cleaners?.[0];
 
-  const cleaner = status !== 'searching' ? mockCleaners[0] : null;
-  const showEta = ['accepted', 'arrived'].includes(status);
-  const currentRank = statusRank[status] ?? 0;
+  const isSearching = status === 0 && !isFailed;
+  const showEta = status === 1 || status === 3;
 
-  const toggleDetails = () => {
-    LayoutAnimation.configureNext({
-      duration: 220,
-      create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      update: { type: LayoutAnimation.Types.easeInEaseOut },
-      delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-    });
-    Animated.timing(chevronRotate, {
-      toValue: detailsExpanded ? 0 : 1,
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-    setDetailsExpanded((v) => !v);
-  };
+  const heroStatus = useMemo(
+    () => ({
+      label: statusLabel(isFailed ? 8 : status, t),
+      tone: STATUS_TONE[isFailed ? 8 : status] ?? 'info',
+    }),
+    [status, isFailed, t],
+  );
 
-  const chevronStyle = {
-    transform: [
-      {
-        rotate: chevronRotate.interpolate({
-          inputRange: [0, 1],
-          outputRange: ['0deg', '180deg'],
-        }),
-      },
-    ],
-  };
-
-  const cancel = () =>
-    Alert.alert(t('activeClean.cancel_clean'), t('booking.empty'), [
-      { text: t('common.no'), style: 'cancel' },
-      {
-        text: t('common.yes'),
-        style: 'destructive',
-        onPress: () => {
-          setStatus('cancelled');
-          navigation.goBack();
+  const handleTryAgain = useCallback(() => {
+    if (!clean?.id) {
+      log('handleTryAgain: no clean.id — abort');
+      return;
+    }
+    log('handleTryAgain: dispatching retryClean', { cleanId: clean.id });
+    dispatch(
+      retryClean({
+        cleanId: String(clean.id),
+        navigation,
+        callBack: () => {
+          log('handleTryAgain: retry success → getClean()');
+          dispatch(getClean());
         },
-      },
-    ]);
+      }),
+    );
+  }, [clean?.id, dispatch, navigation]);
 
-  const end = () =>
-    Alert.alert(t('activeClean.end_clean'), '', [
-      { text: t('common.no'), style: 'cancel' },
-      {
-        text: t('common.yes'),
-        style: 'destructive',
-        onPress: () => {
-          setStatus('completed');
-          navigation.replace('Rating', { cleanId: mockActiveClean.id });
+  const handleContact = useCallback(() => {
+    if (!clean?.id) {
+      log('handleContact: no clean.id — abort');
+      return;
+    }
+    log('handleContact: dispatching contactMe', { cleanId: clean.id });
+    dispatch(
+      contactMe({
+        payload: {
+          task_type_id: 5,
+          reason: 'failed_matching',
+          clean_id: String(clean.id),
         },
-      },
-    ]);
+        callBack: () => {
+          log('handleContact: contact success → getClean()');
+          dispatch(getClean());
+        },
+      }),
+    );
+  }, [clean?.id, dispatch]);
 
-  const acceptMock = () => setStatus('accepted');
+  const handleCancelSearch = useCallback(() => {
+    log('handleCancelSearch → navigation.goBack()');
+    navigation.goBack();
+  }, [navigation]);
 
-  // ── Hero card ─────────────────────────────────────────────
-  const renderHero = () => {
-    const statusLabel =
-      CLEAN_STATUS_LABEL[status as keyof typeof CLEAN_STATUS_LABEL];
-    const statusTone =
-      CLEAN_STATUS_TONE[status as keyof typeof CLEAN_STATUS_TONE];
+  const handleAcceptAmend = useCallback(() => {
+    log('handleAcceptAmend');
+    dispatch(
+      acceptAmend({
+        payload: { status: 1, notes: '' },
+        callBack: () => dispatch(getClean()),
+      }),
+    );
+  }, [dispatch]);
 
-    return (
-      <Card>
-        <View style={{ gap: spacing.md }}>
+  const handleDeclineAmend = useCallback(() => {
+    log('handleDeclineAmend');
+    dispatch(
+      declineAmend({
+        payload: { status: 2, notes: '' },
+        callBack: () => dispatch(getClean()),
+      }),
+    );
+  }, [dispatch]);
+
+  return (
+    <Screen padded={false} edges={['top']}>
+      <View style={{ paddingHorizontal: spacing.md }}>
+        <AppBar
+          title={t('activeClean.title', { defaultValue: 'Active Clean' })}
+          onBack={() => navigation.goBack()}
+        />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.md,
+          paddingBottom: spacing.huge,
+          gap: spacing.md,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Card>
           <View
             style={{
               flexDirection: 'row',
@@ -159,10 +180,12 @@ export default function ActiveCleanScreen() {
                   fontSize: 10,
                 }}
               >
-                Active booking
+                {t('active_clean.active_booking', {
+                  defaultValue: 'Active booking',
+                })}
               </Text>
               <Text variant="h2" style={{ fontSize: 22, marginTop: 2 }}>
-                {statusLabel}
+                {heroStatus.label}
               </Text>
               <View
                 style={{
@@ -172,315 +195,107 @@ export default function ActiveCleanScreen() {
                   marginTop: 4,
                 }}
               >
-                <Feather name="calendar" size={11} color={colors.textMuted} />
-                <Text variant="caption" color="textMuted" style={{ fontSize: 11 }}>
-                  {formatDateTime(mockActiveClean.scheduledFor)}
+                <Feather name="map-pin" size={11} color={colors.textMuted} />
+                <Text
+                  variant="caption"
+                  color="textMuted"
+                  style={{ fontSize: 11 }}
+                  numberOfLines={1}
+                >
+                  {clean?.location ?? '—'}
                 </Text>
               </View>
             </View>
-            <Pill label={statusLabel} tone={statusTone} />
+            <Pill label={heroStatus.label} tone={heroStatus.tone} />
           </View>
+        </Card>
 
-          {/* Progress timeline */}
-          <View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              {PROGRESS_STEPS.map((s, i) => {
-                const rank = statusRank[s.key] ?? 0;
-                const done = currentRank > rank;
-                const active = currentRank === rank;
-                return (
-                  <React.Fragment key={s.key}>
-                    <View
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: 13,
-                        backgroundColor: done
-                          ? colors.primary
-                          : active
-                            ? `${colors.primary}22`
-                            : colors.surfaceMuted ?? '#F3F4F6',
-                        borderWidth: active ? 2 : 0,
-                        borderColor: colors.primary,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Feather
-                        name={done ? 'check' : s.icon}
-                        size={12}
-                        color={
-                          done
-                            ? '#FFFFFF'
-                            : active
-                              ? colors.primary
-                              : colors.textMuted
-                        }
-                      />
-                    </View>
-                    {i < PROGRESS_STEPS.length - 1 && (
-                      <View
-                        style={{
-                          flex: 1,
-                          height: 2,
-                          marginHorizontal: 4,
-                          backgroundColor:
-                            currentRank > rank
-                              ? colors.primary
-                              : colors.border,
-                        }}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                marginTop: 6,
-              }}
-            >
-              {PROGRESS_STEPS.map((s) => {
-                const rank = statusRank[s.key] ?? 0;
-                const active = currentRank === rank;
-                return (
-                  <Text
-                    key={s.key}
-                    variant="caption"
-                    style={{
-                      fontSize: 9,
-                      color: active ? colors.primary : colors.textMuted,
-                      fontWeight: active ? '700' : '400',
-                      textAlign: 'center',
-                      flex: 1,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {s.label}
-                  </Text>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-      </Card>
-    );
-  };
-
-  // ── Detail row ────────────────────────────────────────────
-  const DetailRow: React.FC<{
-    icon: any;
-    label: string;
-    value: string;
-    isLast?: boolean;
-  }> = ({ icon, label, value, isLast }) => (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        paddingVertical: spacing.sm,
-        borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: colors.divider,
-      }}
-    >
-      <View
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          backgroundColor: `${colors.primary}0F`,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginRight: spacing.sm,
-        }}
-      >
-        <Feather name={icon} size={13} color={colors.primary} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text variant="caption" color="textMuted" style={{ fontSize: 10 }}>
-          {label}
-        </Text>
-        <Text
-          variant="bodySmall"
-          style={{ fontSize: 13, fontWeight: '600', marginTop: 1 }}
-        >
-          {value}
-        </Text>
-      </View>
-    </View>
-  );
-
-  // ── Accordion booking details ─────────────────────────────
-  const renderBookingDetails = () => (
-    <Card style={{ padding: 0, overflow: 'hidden' }}>
-      <Pressable
-        onPress={toggleDetails}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          padding: spacing.md,
-          gap: spacing.sm,
-        }}
-      >
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            backgroundColor: `${colors.primary}0F`,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Feather name="file-text" size={15} color={colors.primary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="bodySmall" style={{ fontWeight: '600', fontSize: 13 }}>
-            Booking details
-          </Text>
-          <Text
-            variant="caption"
-            color="textMuted"
-            numberOfLines={1}
-            style={{ fontSize: 11, marginTop: 1 }}
-          >
-            {mockActiveClean.cleanType.name} · {mockActiveClean.rooms.bedrooms} bd ·{' '}
-            {formatCurrency(mockActiveClean.totalAmount, mockActiveClean.currency)}
-          </Text>
-        </View>
-        <Animated.View style={chevronStyle}>
-          <Feather name="chevron-down" size={18} color={colors.textMuted} />
-        </Animated.View>
-      </Pressable>
-
-      {detailsExpanded && (
-        <View
-          style={{
-            paddingHorizontal: spacing.md,
-            paddingBottom: spacing.sm,
-            borderTopWidth: 1,
-            borderTopColor: colors.divider,
-          }}
-        >
-          <DetailRow
-            icon="map-pin"
-            label={t('booking.fields.address')}
-            value={mockActiveClean.address}
-          />
-          <DetailRow
-            icon="home"
-            label={t('booking.fields.cleaning_type')}
-            value={mockActiveClean.cleanType.name}
-          />
-          <DetailRow
-            icon="grid"
-            label={t('booking.fields.rooms')}
-            value={`${mockActiveClean.rooms.bedrooms} bd · ${mockActiveClean.rooms.washrooms} ba · ${mockActiveClean.rooms.kitchens} kit`}
-          />
-          <DetailRow
-            icon="dollar-sign"
-            label={t('booking.fields.price')}
-            value={formatCurrency(
-              mockActiveClean.totalAmount,
-              mockActiveClean.currency,
-            )}
-            isLast
-          />
-        </View>
-      )}
-    </Card>
-  );
-
-  return (
-    <Screen padded={false} edges={['top']}>
-      <View style={{ paddingHorizontal: spacing.md }}>
-        <AppBar title={t('activeClean.title')} onBack={() => navigation.goBack()} />
-      </View>
-
-      <ScrollView
-        contentContainerStyle={{
-          padding: spacing.md,
-          paddingBottom: spacing.huge,
-          gap: spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {renderHero()}
-
-        {showEta && (
+        {showEta && clean?.position && (
           <TrackingMap
-            latitude={mockActiveClean.latitude}
-            longitude={mockActiveClean.longitude}
-            etaMinutes={12}
-            distanceKm={2.4}
-          />
-        )}
-
-        {status === 'searching' && (
-          <SearchStateCard
-            onCancel={cancel}
-            onContact={acceptMock}
-            onTryAgain={() => setStatus('searching')}
-          />
-        )}
-
-        {cleaner && (
-          <CleanerCard
-            cleaner={cleaner}
-            onChat={() =>
-              navigation.navigate('ChatRoom', { cleanId: mockActiveClean.id })
+            latitude={Number(clean.position.lat)}
+            longitude={Number(clean.position.lng)}
+            cleanerLat={
+              clean?.clean_cleaners?.[0]?.position?.lat != null
+                ? Number(clean.clean_cleaners[0].position.lat)
+                : undefined
+            }
+            cleanerLng={
+              clean?.clean_cleaners?.[0]?.position?.lng != null
+                ? Number(clean.clean_cleaners[0].position.lng)
+                : undefined
             }
           />
         )}
 
-        {renderBookingDetails()}
+        {(isSearching || isFailed) && (
+          <SearchStateCard
+            onCancel={handleCancelSearch}
+            onContact={handleContact}
+            onTryAgain={handleTryAgain}
+            failed={isFailed}
+          />
+        )}
 
-        {/* ── Action buttons ──────────────────────────────── */}
+        {activeWorker?.user && !isFailed && (
+          <CleanerCard
+            cleaner={{
+              id: String(activeWorker.user.id ?? ''),
+              firstName:
+                activeWorker.user.first_name ??
+                t('active_clean.cleaner_fallback', { defaultValue: 'Cleaner' }),
+              lastName: activeWorker.user.last_name ?? '',
+              avatar: activeWorker.user.avatar ?? null,
+              rating: Number(activeWorker.user.rating ?? 5),
+              completedJobs: 0,
+            }}
+            onChat={() =>
+              navigation.navigate('ChatRoom', {
+                bookingId: String(clean?.id ?? ''),
+              })
+            }
+          />
+        )}
+
+        {cleanAmendPending && (
+          <AmendRequestSheet
+            visible
+            onClose={() => {}}
+            originalAmount={Number(clean?.amount ?? 0)}
+            amendedAmount={Number(
+              clean?.clean_amend?.amount ?? clean?.amount ?? 0,
+            )}
+            cleanerName={
+              clean?.clean_amend?.cleaner?.first_name ??
+              t('active_clean.cleaner_fallback', { defaultValue: 'Cleaner' })
+            }
+            note={clean?.clean_amend?.ammendment_comment}
+            onAccept={handleAcceptAmend}
+            onDecline={handleDeclineAmend}
+          />
+        )}
+
+        {cleanAmendPending && <AmendCountDown />}
+
         <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-          {status === 'in_progress' ? (
-            <Button
-              label={t('activeClean.end_clean')}
-              onPress={end}
-              size="md"
-            />
-          ) : (
-            <Button
-              label={t('activeClean.cancel_clean')}
-              variant="outline"
-              onPress={cancel}
-              size="md"
-            />
-          )}
-          {status === 'accepted' && (
-            <Button
-              label={t('activeClean.amend_request')}
-              variant="ghost"
-              size="sm"
-              onPress={() => setShowAmend(true)}
-            />
-          )}
+          <Button
+            label={t('activeClean.chat', { defaultValue: 'Chat' })}
+            onPress={() =>
+              navigation.navigate('ChatRoom', {
+                bookingId: String(clean?.id ?? ''),
+              })
+            }
+            size="md"
+          />
+          <Button
+            label={t('activeClean.cancel_clean', {
+              defaultValue: 'Cancel Cleaning',
+            })}
+            variant="outline"
+            onPress={() => navigation.goBack()}
+            size="md"
+          />
         </View>
       </ScrollView>
-
-      <AmendRequestSheet
-        visible={showAmend}
-        onClose={() => setShowAmend(false)}
-        originalAmount={mockActiveClean.totalAmount}
-        amendedAmount={mockActiveClean.totalAmount + 25}
-        cleanerName={cleaner ? `${cleaner.firstName} ${cleaner.lastName}` : '—'}
-        note="We need to spend extra time on the kitchen."
-        currency={mockActiveClean.currency}
-        onAccept={() => setShowAmend(false)}
-        onDecline={() => setShowAmend(false)}
-      />
     </Screen>
   );
 }

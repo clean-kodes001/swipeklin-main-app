@@ -1,4 +1,4 @@
-// src/components/Profile/DeleteAccountScreen.tsx
+// Customer/src/components/Profile/DeleteAccountScreen.tsx
 import React, { useState } from 'react';
 import { View, ScrollView, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -6,12 +6,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useDispatch } from 'react-redux';
 
-import { useTheme } from '../../theme';
+import { Text, Button, Input, Screen, AppBar, Card, Checkbox } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Input, Screen, AppBar, Card, Checkbox } from '../../ui';
 import { storage, KEYS } from '../../lib/storage';
 import { logout } from '../../state/slices/userSlice';
 import type { ProfileStackParamList } from '../../navigation/ProfileStack';
+import type { AppDispatch } from '../../state/store';
+import { deleteAccount } from '../../state/actions/profile/deleteAccount';
+import { processError } from '../../lib/feedback/processError';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList, 'DeleteAccount'>;
 
@@ -19,7 +22,7 @@ const CONFIRM_WORD = 'DELETE';
 
 export default function DeleteAccountScreen() {
   const navigation = useNavigation<Nav>();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { t } = useAppTranslation();
   const { colors, spacing, radius } = theme;
@@ -44,17 +47,13 @@ export default function DeleteAccountScreen() {
           onPress: async () => {
             setDeleting(true);
             try {
-              // TODO: POST /account/delete
-              await new Promise((r) => setTimeout(r, 700)); // mock
+              await dispatch(deleteAccount({})).unwrap();
               await storage.clear();
+              await storage.set(KEYS.LOGOUT_TIMESTAMP, String(Date.now()));
               dispatch(logout());
-              // No need to goBack — logout resets the nav tree
-            } catch {
+            } catch (err) {
               setDeleting(false);
-              Alert.alert(
-                'Deletion failed',
-                'Could not delete your account. Please try again.',
-              );
+              processError(err);
             }
           },
         },
@@ -64,7 +63,6 @@ export default function DeleteAccountScreen() {
 
   return (
     <Screen padded={false}>
-      {/* ── Header ──────────────────────────────────────── */}
       <View style={{ paddingHorizontal: spacing.lg }}>
         <AppBar
           title={t('profile.delete.title')}
@@ -81,7 +79,6 @@ export default function DeleteAccountScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Warning icon ───────────────────────────────── */}
         <View
           style={{
             width: 72,
@@ -110,7 +107,6 @@ export default function DeleteAccountScreen() {
           {t('profile.delete.confirm')}
         </Text>
 
-        {/* ── What will be deleted ───────────────────────── */}
         <Card>
           <Text
             variant="caption"
@@ -124,7 +120,6 @@ export default function DeleteAccountScreen() {
           >
             What happens when you delete
           </Text>
-
           {[
             'Your profile and personal information will be permanently removed.',
             'Your booking history and saved addresses will be deleted.',
@@ -156,7 +151,6 @@ export default function DeleteAccountScreen() {
           ))}
         </Card>
 
-        {/* ── Confirmation steps ─────────────────────────── */}
         <Card>
           <Text
             variant="caption"
@@ -179,15 +173,15 @@ export default function DeleteAccountScreen() {
 
           <View style={{ marginTop: spacing.md }}>
             <Input
-              label={t('profile.delete.type_to_confirm', { word: CONFIRM_WORD })}
+              label={t('profile.delete.type_to_confirm', {
+                word: CONFIRM_WORD,
+              })}
               placeholder={CONFIRM_WORD}
               value={typed}
-              onChangeText={(v) => setTyped(v.slice(0, CONFIRM_WORD.length))}
+              onChangeText={v => setTyped(v.slice(0, CONFIRM_WORD.length))}
               autoCapitalize="characters"
               autoCorrect={false}
             />
-
-            {/* Live match indicator */}
             {typed.length > 0 && (
               <View
                 style={{
@@ -211,17 +205,20 @@ export default function DeleteAccountScreen() {
                     fontWeight: wordMatches ? '600' : '400',
                   }}
                 >
-                  {wordMatches ? 'Word matches' : `${typed.trim().length}/${CONFIRM_WORD.length}`}
+                  {wordMatches
+                    ? 'Word matches'
+                    : `${typed.trim().length}/${CONFIRM_WORD.length}`}
                 </Text>
               </View>
             )}
           </View>
         </Card>
 
-        {/* ── Actions ────────────────────────────────────── */}
         <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
           <Button
-            label={deleting ? 'Deleting account…' : t('profile.delete.proceed')}
+            label={
+              deleting ? 'Deleting account…' : t('profile.delete.proceed')
+            }
             variant="danger"
             size="lg"
             onPress={handleDelete}

@@ -2,7 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, TouchableOpacity, Animated, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text } from '../../ui';
 import type { CleanType } from '../../domain/models/clean';

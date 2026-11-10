@@ -1,7 +1,7 @@
 // src/ui/Spinner.tsx
 import React from 'react';
 import { ActivityIndicator, View, ViewStyle } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface SpinnerProps {
   size?: 'small' | 'large';

@@ -1,5 +1,5 @@
-// src/components/Auth/steps/ForgotPasswordSheet.tsx
-import React, { useEffect, useRef, useState } from 'react';
+// Customer/src/components/Auth/steps/ForgotPasswordSheet.tsx
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Modal,
@@ -11,9 +11,17 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDispatch } from 'react-redux';
+import * as Device from 'expo-device';
 
-import { useTheme } from '../../Customer/src/theme';
-import { Text, Button, Input } from '../../Customer/src/ui';
+import { Text, Button, Input } from '@ui';
+import { useTheme } from '@theme';
+
+import { useAppTranslation } from '../../Customer/src/i18n';
+import { AppDispatch } from '../../Customer/src/state/store';
+import { forgotPasswordSendOtp } from '../../Customer/src/state/actions/onboarding/forgotPasswordSendOtp';
+import { forgotPasswordReset } from '../../Customer/src/state/actions/onboarding/forgotPasswordReset';
+import { processError } from '../../Customer/src/lib/feedback/processError';
 
 interface Props {
   visible: boolean;
@@ -29,8 +37,10 @@ const ForgotPasswordSheet: React.FC<Props> = ({
   initialEmail = '',
 }) => {
   const { theme } = useTheme();
+  const { t } = useAppTranslation();
   const { colors, spacing } = theme;
   const insets = useSafeAreaInsets();
+  const dispatch = useDispatch<AppDispatch>();
 
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(initialEmail);
@@ -42,30 +52,27 @@ const ForgotPasswordSheet: React.FC<Props> = ({
   const [error, setError] = useState('');
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // ── Track keyboard height ────────────────────────────────
   useEffect(() => {
-    const showEvent =
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent =
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
     const onShow = (e: KeyboardEvent) => {
-      // Ignore tiny heights — some Android keyboards fire with 0
       if (e.endCoordinates.height > 100) {
         setKeyboardHeight(e.endCoordinates.height);
       }
     };
     const onHide = () => setKeyboardHeight(0);
-
-    const s = Keyboard.addListener(showEvent, onShow);
-    const h = Keyboard.addListener(hideEvent, onHide);
+    const s = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      onShow,
+    );
+    const h = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      onHide,
+    );
     return () => {
       s.remove();
       h.remove();
     };
   }, []);
 
-  // Reset on open
   useEffect(() => {
     if (visible) {
       setStep('email');
@@ -78,45 +85,76 @@ const ForgotPasswordSheet: React.FC<Props> = ({
     }
   }, [visible, initialEmail]);
 
-  // ── Send code ────────────────────────────────────────────
   const handleSendCode = async () => {
     if (!email.trim() || !email.includes('@')) {
-      setError('Enter a valid email address');
+      setError(
+        t('auth.forgot_password.email_invalid', {
+          defaultValue: 'Enter a valid email address',
+        }),
+      );
       return;
     }
     setError('');
     setSending(true);
     try {
-      // TODO: POST /auth/forgot-password
-      await new Promise((r) => setTimeout(r, 700));
+      await dispatch(
+        forgotPasswordSendOtp({
+          username: email.trim(),
+          device_name: Device.deviceName ?? `${Platform.OS}-device`,
+        }),
+      ).unwrap();
       Keyboard.dismiss();
       setStep('code');
-    } catch {
-      setError('Could not send reset code. Try again.');
+    } catch (err) {
+      processError(err);
+      setError(
+        t('auth.forgot_password.send_failed', {
+          defaultValue: 'Could not send reset code. Try again.',
+        }),
+      );
     } finally {
       setSending(false);
     }
   };
 
-  // ── Reset password ───────────────────────────────────────
   const handleResetPassword = async () => {
     if (code.trim().length < 4) {
-      setError('Enter the 4-digit code we sent you');
+      setError(
+        t('auth.forgot_password.code_invalid', {
+          defaultValue: 'Enter the 4-digit code we sent you',
+        }),
+      );
       return;
     }
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(
+        t('auth.forgot_password.password_too_short', {
+          defaultValue: 'Password must be at least 8 characters',
+        }),
+      );
       return;
     }
     setError('');
     setResetting(true);
     try {
-      // TODO: POST /auth/reset-password
-      await new Promise((r) => setTimeout(r, 700));
+      await dispatch(
+        forgotPasswordReset({
+          username: email.trim(),
+          otp: code.trim(),
+          password: newPassword,
+          password_confirmation: newPassword,
+          device_name: Device.deviceName ?? `${Platform.OS}-device`,
+        }),
+      ).unwrap();
       Keyboard.dismiss();
       setStep('success');
-    } catch {
-      setError('Invalid or expired code. Try again.');
+    } catch (err) {
+      processError(err);
+      setError(
+        t('auth.forgot_password.reset_failed', {
+          defaultValue: 'Invalid or expired code. Try again.',
+        }),
+      );
     } finally {
       setResetting(false);
     }
@@ -127,7 +165,6 @@ const ForgotPasswordSheet: React.FC<Props> = ({
     onClose();
   };
 
-  // The sheet needs to sit ABOVE the keyboard + safe area
   const keyboardOffset = Math.max(keyboardHeight, insets.bottom);
 
   return (
@@ -139,7 +176,6 @@ const ForgotPasswordSheet: React.FC<Props> = ({
       onRequestClose={close}
     >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        {/* Backdrop */}
         <Pressable
           onPress={close}
           style={{
@@ -147,8 +183,6 @@ const ForgotPasswordSheet: React.FC<Props> = ({
             backgroundColor: 'rgba(0,0,0,0.4)',
           }}
         />
-
-        {/* Sheet — marginBottom pushes it above keyboard */}
         <View
           style={{
             backgroundColor: colors.surface,
@@ -161,7 +195,6 @@ const ForgotPasswordSheet: React.FC<Props> = ({
             maxHeight: '85%',
           }}
         >
-          {/* Handle */}
           <View
             style={{
               width: 36,
@@ -173,12 +206,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
             }}
           />
 
-          {/* ── Step 1: Email ──────────────────────── */}
           {step === 'email' && (
             <>
-              <View
-                style={{ alignItems: 'center', marginBottom: spacing.md }}
-              >
+              <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
                 <View
                   style={{
                     width: 56,
@@ -198,7 +228,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ fontSize: 18, marginBottom: spacing.xs }}
               >
-                Forgot password?
+                {t('auth.forgot_password.email_title', {
+                  defaultValue: 'Forgot password?',
+                })}
               </Text>
               <Text
                 variant="bodySmall"
@@ -206,18 +238,25 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ marginBottom: spacing.lg }}
               >
-                Enter your email and we'll send you a code to reset it.
+                {t('auth.forgot_password.email_subtitle', {
+                  defaultValue:
+                    "Enter your email and we'll send you a code to reset it.",
+                })}
               </Text>
 
               <Input
-                label="Email"
-                placeholder="you@example.com"
+                label={t('auth.forgot_password.email_label', {
+                  defaultValue: 'Email',
+                })}
+                placeholder={t('auth.forgot_password.email_placeholder', {
+                  defaultValue: 'you@example.com',
+                })}
                 leftIcon="mail"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
-                onChangeText={(t) => {
-                  setEmail(t);
+                onChangeText={txt => {
+                  setEmail(txt);
                   setError('');
                 }}
                 error={error}
@@ -225,14 +264,22 @@ const ForgotPasswordSheet: React.FC<Props> = ({
               />
 
               <Button
-                label={sending ? 'Sending…' : 'Send reset code'}
+                label={
+                  sending
+                    ? t('auth.forgot_password.sending', {
+                        defaultValue: 'Sending…',
+                      })
+                    : t('auth.forgot_password.send_code', {
+                        defaultValue: 'Send reset code',
+                      })
+                }
                 onPress={handleSendCode}
                 disabled={sending}
                 loading={sending}
                 size="md"
               />
               <Button
-                label="Cancel"
+                label={t('common.cancel', { defaultValue: 'Cancel' })}
                 variant="ghost"
                 onPress={close}
                 size="sm"
@@ -241,12 +288,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
             </>
           )}
 
-          {/* ── Step 2: Code + new password ────────── */}
           {step === 'code' && (
             <>
-              <View
-                style={{ alignItems: 'center', marginBottom: spacing.md }}
-              >
+              <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
                 <View
                   style={{
                     width: 56,
@@ -266,7 +310,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ fontSize: 18, marginBottom: spacing.xs }}
               >
-                Check your email
+                {t('auth.forgot_password.code_title', {
+                  defaultValue: 'Check your email',
+                })}
               </Text>
               <Text
                 variant="bodySmall"
@@ -274,7 +320,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ marginBottom: spacing.lg }}
               >
-                We sent a 4-digit code to{' '}
+                {t('auth.forgot_password.code_subtitle', {
+                  defaultValue: 'We sent a 4-digit code to',
+                })}{' '}
                 <Text
                   variant="bodySmall"
                   style={{ fontWeight: '600', color: colors.textPrimary }}
@@ -284,32 +332,40 @@ const ForgotPasswordSheet: React.FC<Props> = ({
               </Text>
 
               <Input
-                label="Reset code"
-                placeholder="Enter 4-digit code"
+                label={t('auth.forgot_password.code_label', {
+                  defaultValue: 'Reset code',
+                })}
+                placeholder={t('auth.forgot_password.code_placeholder', {
+                  defaultValue: 'Enter 4-digit code',
+                })}
                 leftIcon="hash"
                 keyboardType="numeric"
                 maxLength={4}
                 value={code}
-                onChangeText={(t) => {
-                  setCode(t.replace(/[^0-9]/g, ''));
+                onChangeText={txt => {
+                  setCode(txt.replace(/[^0-9]/g, ''));
                   setError('');
                 }}
                 containerStyle={{ marginBottom: spacing.md }}
               />
 
               <Input
-                label="New password"
-                placeholder="At least 8 characters"
+                label={t('auth.forgot_password.new_password_label', {
+                  defaultValue: 'New password',
+                })}
+                placeholder={t('auth.forgot_password.new_password_placeholder', {
+                  defaultValue: 'At least 8 characters',
+                })}
                 leftIcon="lock"
                 secureTextEntry={!showPassword}
                 value={newPassword}
-                onChangeText={(t) => {
-                  setNewPassword(t);
+                onChangeText={txt => {
+                  setNewPassword(txt);
                   setError('');
                 }}
                 rightIcon={
                   <Pressable
-                    onPress={() => setShowPassword((v) => !v)}
+                    onPress={() => setShowPassword(v => !v)}
                     hitSlop={8}
                   >
                     <Feather
@@ -324,14 +380,22 @@ const ForgotPasswordSheet: React.FC<Props> = ({
               />
 
               <Button
-                label={resetting ? 'Resetting…' : 'Reset password'}
+                label={
+                  resetting
+                    ? t('auth.forgot_password.resetting', {
+                        defaultValue: 'Resetting…',
+                      })
+                    : t('auth.forgot_password.reset_password', {
+                        defaultValue: 'Reset password',
+                      })
+                }
                 onPress={handleResetPassword}
                 disabled={resetting}
                 loading={resetting}
                 size="md"
               />
               <Button
-                label="Back"
+                label={t('common.back', { defaultValue: 'Back' })}
                 variant="ghost"
                 onPress={() => {
                   Keyboard.dismiss();
@@ -343,7 +407,6 @@ const ForgotPasswordSheet: React.FC<Props> = ({
             </>
           )}
 
-          {/* ── Step 3: Success ────────────────────── */}
           {step === 'success' && (
             <>
               <View
@@ -372,7 +435,9 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ fontSize: 18, marginBottom: spacing.xs }}
               >
-                Password reset
+                {t('auth.forgot_password.success_title', {
+                  defaultValue: 'Password reset',
+                })}
               </Text>
               <Text
                 variant="bodySmall"
@@ -380,11 +445,19 @@ const ForgotPasswordSheet: React.FC<Props> = ({
                 align="center"
                 style={{ marginBottom: spacing.lg }}
               >
-                Your password has been updated. You can now sign in with your
-                new password.
+                {t('auth.forgot_password.success_subtitle', {
+                  defaultValue:
+                    'Your password has been updated. You can now sign in with your new password.',
+                })}
               </Text>
 
-              <Button label="Back to sign in" onPress={close} size="md" />
+              <Button
+                label={t('auth.forgot_password.back_to_sign_in', {
+                  defaultValue: 'Back to sign in',
+                })}
+                onPress={close}
+                size="md"
+              />
             </>
           )}
         </View>

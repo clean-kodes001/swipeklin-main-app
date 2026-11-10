@@ -1,10 +1,16 @@
-// src/components/ActiveClean/SearchStateCard.tsx
+// Customer/src/components/ActiveClean/SearchStateCard.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Animated, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useSelector } from 'react-redux';
+
+import { Text, Button, Card } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Card } from '../../ui';
+import type { RootState } from '../../state/slices/rootReducer';
+
+const TAG = '[SearchStateCard]';
+const log = (...args: any[]) => console.log(TAG, ...args);
 
 interface Props {
   onCancel: () => void;
@@ -14,6 +20,10 @@ interface Props {
   countdownSeconds?: number;
 }
 
+/**
+ * Presentational card. All side effects (retryClean, contactMe, close modal)
+ * live in the parent screen so the two modals can't double-fire.
+ */
 const SearchStateCard: React.FC<Props> = ({
   onCancel,
   onContact,
@@ -25,9 +35,8 @@ const SearchStateCard: React.FC<Props> = ({
   const { t } = useAppTranslation();
   const { colors, spacing } = theme;
 
+  const clean = useSelector((s: RootState) => s.user.clean);
   const [remaining, setRemaining] = useState(countdownSeconds);
-
-  // A single, slow "breathing" pulse — not a radar
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -52,27 +61,34 @@ const SearchStateCard: React.FC<Props> = ({
     return () => loop.stop();
   }, [failed, pulse]);
 
-  // Countdown
   useEffect(() => {
     if (failed) return;
     setRemaining(countdownSeconds);
-    const id = setInterval(() => {
-      setRemaining((r) => (r > 0 ? r - 1 : 0));
-    }, 1000);
+    const id = setInterval(() => setRemaining(r => (r > 0 ? r - 1 : 0)), 1000);
     return () => clearInterval(id);
   }, [failed, countdownSeconds]);
 
-  const scale = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.08],
-  });
+  const handleTryAgain = () => {
+    log('Try again pressed', { cleanId: clean?.id });
+    onTryAgain();
+  };
 
+  const handleContact = () => {
+    log('Contact me pressed', { cleanId: clean?.id });
+    onContact();
+  };
+
+  const handleCancel = () => {
+    log('Cancel pressed', { cleanId: clean?.id });
+    onCancel();
+  };
+
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
   const ringOpacity = pulse.interpolate({
     inputRange: [0, 1],
     outputRange: [0.35, 0.1],
   });
 
-  // ── Failed state ─────────────────────────────────────────
   if (failed) {
     return (
       <Card>
@@ -103,7 +119,9 @@ const SearchStateCard: React.FC<Props> = ({
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="title" style={{ fontSize: 15 }}>
-                {t('activeClean.no_cleaner_title')}
+                {t('activeClean.no_cleaner_title', {
+                  defaultValue: 'No cleaner found',
+                })}
               </Text>
               <Text
                 variant="caption"
@@ -111,31 +129,36 @@ const SearchStateCard: React.FC<Props> = ({
                 numberOfLines={2}
                 style={{ marginTop: 2, fontSize: 12 }}
               >
-                {t('activeClean.no_cleaner_body')}
+                {t('activeClean.no_cleaner_body', {
+                  defaultValue:
+                    'No cleaners are available right now. Try again, or let us contact you.',
+                })}
               </Text>
             </View>
           </View>
 
           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
             <Button
-              label={t('activeClean.try_again')}
-              onPress={onTryAgain}
+              label={t('activeClean.try_again', { defaultValue: 'Try again' })}
+              onPress={handleTryAgain}
               size="md"
             />
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
                 <Button
-                  label={t('activeClean.contact_me')}
+                  label={t('activeClean.contact_me', {
+                    defaultValue: 'Contact me',
+                  })}
                   variant="outline"
-                  onPress={onContact}
+                  onPress={handleContact}
                   size="sm"
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <Button
-                  label={t('common.cancel')}
+                  label={t('common.cancel', { defaultValue: 'Cancel' })}
                   variant="ghost"
-                  onPress={onCancel}
+                  onPress={handleCancel}
                   size="sm"
                 />
               </View>
@@ -146,11 +169,9 @@ const SearchStateCard: React.FC<Props> = ({
     );
   }
 
-  // ── Searching state ──────────────────────────────────────
   return (
     <Card>
       <View style={{ alignItems: 'center', paddingVertical: spacing.md }}>
-        {/* Breathing icon with soft halo */}
         <View
           style={{
             width: 96,
@@ -187,13 +208,14 @@ const SearchStateCard: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Status line */}
         <Text
           variant="title"
           align="center"
           style={{ fontSize: 16, marginBottom: 4 }}
         >
-          {t('activeClean.searching')}
+          {t('activeClean.searching', {
+            defaultValue: 'Searching for cleaners',
+          })}
         </Text>
         <Text
           variant="caption"
@@ -204,7 +226,6 @@ const SearchStateCard: React.FC<Props> = ({
           Usually takes less than a minute
         </Text>
 
-        {/* Timer + cancel row */}
         <View
           style={{
             flexDirection: 'row',
@@ -235,8 +256,6 @@ const SearchStateCard: React.FC<Props> = ({
               : 'Finishing up…'}
           </Text>
         </View>
-
-       
       </View>
     </Card>
   );

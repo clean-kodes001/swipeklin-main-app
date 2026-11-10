@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView, Edge } from 'react-native-safe-area-context';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface ScreenProps {
   children: React.ReactNode;

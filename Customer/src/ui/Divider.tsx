@@ -1,7 +1,7 @@
 // src/ui/Divider.tsx
 import React from 'react';
 import { View, ViewStyle } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface DividerProps {
   vertical?: boolean;

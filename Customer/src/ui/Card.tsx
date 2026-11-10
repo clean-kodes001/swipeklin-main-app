@@ -1,7 +1,7 @@
 // src/ui/Card.tsx
 import React from 'react';
 import { View, ViewProps, ViewStyle } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 
 export interface CardProps extends ViewProps {
   padded?: boolean;

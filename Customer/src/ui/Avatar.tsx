@@ -1,7 +1,7 @@
 // src/ui/Avatar.tsx
 import React from 'react';
 import { Image, View } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 import { Text } from './Text';
 
 export interface AvatarProps {

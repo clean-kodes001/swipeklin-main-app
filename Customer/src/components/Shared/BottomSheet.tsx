@@ -14,7 +14,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 
 const { height: SCREEN_H } = Dimensions.get('window');
 

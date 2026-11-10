@@ -1,10 +1,15 @@
-// src/components/ActiveClean/AmendRequestSheet.tsx
+// Customer/src/components/ActiveClean/AmendRequestSheet.tsx
 import React from 'react';
 import { View } from 'react-native';
-import { useTheme } from '../../theme';
+import { useDispatch } from 'react-redux';
+
+import { Text, Button, Modal, Divider } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Modal, Divider } from '../../ui';
 import { formatCurrency } from '../../lib/format';
+import type { AppDispatch } from '../../state/store';
+import { acceptAmend } from '../../state/actions/dashboard/acceptAmend';
+import { declineAmend } from '../../state/actions/dashboard/declineAmend';
 
 interface Props {
   visible: boolean;
@@ -14,8 +19,8 @@ interface Props {
   cleanerName: string;
   note?: string;
   currency?: string;
-  onAccept: () => void;
-  onDecline: () => void;
+  onAccept?: () => void;
+  onDecline?: () => void;
 }
 
 const AmendRequestSheet: React.FC<Props> = ({
@@ -32,25 +37,55 @@ const AmendRequestSheet: React.FC<Props> = ({
   const { theme } = useTheme();
   const { t } = useAppTranslation();
   const { spacing } = theme;
+  const dispatch = useDispatch<AppDispatch>();
+
+  const handleAccept = () => {
+    onAccept?.();
+    dispatch(
+      acceptAmend({ payload: { status: 1, notes: '' }, callBack: onClose }),
+    );
+  };
+
+  const handleDecline = () => {
+    onDecline?.();
+    dispatch(
+      declineAmend({ payload: { status: 2, notes: '' }, callBack: onClose }),
+    );
+  };
 
   return (
-    <Modal statusBarTranslucent  visible={visible} onClose={onClose} variant="sheet">
+    <Modal
+      statusBarTranslucent
+      visible={visible}
+      onClose={onClose}
+      variant="sheet"
+    >
       <Text variant="h3" align="center" style={{ marginBottom: spacing.lg }}>
-        {t('activeClean.amend_request')}
+        {t('activeClean.amend_request', {
+          defaultValue: 'Amend request',
+        })}
       </Text>
 
       <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="bodySmall" color="textSecondary">From</Text>
+          <Text variant="bodySmall" color="textSecondary">
+            {t('amend_sheet.from', { defaultValue: 'From' })}
+          </Text>
           <Text variant="title">{cleanerName}</Text>
         </View>
         <Divider />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="bodySmall" color="textSecondary">Original</Text>
-          <Text variant="title">{formatCurrency(originalAmount, currency)}</Text>
+          <Text variant="bodySmall" color="textSecondary">
+            {t('amend_sheet.original', { defaultValue: 'Original' })}
+          </Text>
+          <Text variant="title">
+            {formatCurrency(originalAmount, currency)}
+          </Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="bodySmall" color="textSecondary">Amended</Text>
+          <Text variant="bodySmall" color="textSecondary">
+            {t('amend_sheet.amended', { defaultValue: 'Amended' })}
+          </Text>
           <Text variant="title" color="primary">
             {formatCurrency(amendedAmount, currency)}
           </Text>
@@ -58,7 +93,9 @@ const AmendRequestSheet: React.FC<Props> = ({
         {note && (
           <>
             <Divider />
-            <Text variant="bodySmall" color="textSecondary">Note</Text>
+            <Text variant="bodySmall" color="textSecondary">
+              {t('amend_sheet.note', { defaultValue: 'Note' })}
+            </Text>
             <Text variant="body">{note}</Text>
           </>
         )}
@@ -66,10 +103,17 @@ const AmendRequestSheet: React.FC<Props> = ({
 
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <View style={{ flex: 1 }}>
-          <Button label={t('activeClean.amend_decline')} variant="outline" onPress={onDecline} />
+          <Button
+            label={t('activeClean.amend_decline', { defaultValue: 'Decline' })}
+            variant="outline"
+            onPress={handleDecline}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label={t('activeClean.amend_accept')} onPress={onAccept} />
+          <Button
+            label={t('activeClean.amend_accept', { defaultValue: 'Accept' })}
+            onPress={handleAccept}
+          />
         </View>
       </View>
     </Modal>

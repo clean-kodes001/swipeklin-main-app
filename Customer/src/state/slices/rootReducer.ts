@@ -1,25 +1,30 @@
-// Customer/src/state/rootReducer.ts
+// Customer/src/state/slices/rootReducer.ts
 import { combineReducers } from '@reduxjs/toolkit';
 
-// ── Cleaner slices (now part of the one true store) ────────────────
-import user from '../../../../Cleaner/src/state/slices/userSlice';
-import chat from '../../../../Cleaner/src/state/slices/chatSlice';
-import history from '../../../../Cleaner/src/state/slices/historySlice';
-import payment from '../../../../Cleaner/src/state/slices/paymentSlice';
-import log from '../../../../Cleaner/src/state/slices/logSlice';
-import notification from '../../../../Cleaner/src/state/slices/notificationSlice';
-import ui from '../../../../Cleaner/src/state/slices/uiSlice';
-import data from '../../../../Cleaner/src/state/slices/dataSlice';
+import app from './appSlice';
+import user from './userSlice';
+import ui from './uiSlice';
+import data from './dataSlice';
+import history from './historySlice';
+import bookings from './bookingsSlice';
+import payment from './paymentSlice';
+import chat from './chatSlice';
+import notification from './notificationSlice';
+import activeClean from './activeCleanSlice';
+import authIntent from './authIntentSlice';
 
 export const rootReducer = combineReducers({
+  app,
   user,
-  chat,
-  history,
-  payment,
-  log,
-  notification,
   ui,
+    authIntent,
   data,
+  history,
+  bookings,
+  payment,
+  chat,
+  notification,
+  activeClean,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

@@ -1,86 +1,115 @@
-// src/components/Profile/ContactUsScreen.tsx
-import React, { useState } from 'react';
+// Customer/src/components/Profile/ContactUsScreen.tsx
+import React, { useMemo, useState } from 'react';
 import {
   View,
   ScrollView,
-  Alert,
   Linking,
   TouchableOpacity,
 } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useDispatch, useSelector } from 'react-redux';
 
-import { useTheme } from '../../theme';
+import { Text, Button, Input, Screen, AppBar, Card } from '@ui';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
-import { Text, Button, Input, Screen, AppBar, Card, Divider } from '../../ui';
 import type { ProfileStackParamList } from '../../navigation/ProfileStack';
+import type { AppDispatch } from '../../state/store';
+import type { RootState } from '../../state/slices/rootReducer';
+import { contactUs } from '../../state/actions/profile/contactUs';
+import { processError } from '../../lib/feedback/processError';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList, 'ContactUs'>;
 
-const SUPPORT_EMAIL = 'support@swipeklin.com';
-const SUPPORT_PHONE = '+14165550100';
-const SUPPORT_WHATSAPP = '14165550100';
+const SUPPORT_EMAIL = 'info@swipeklin.com';
+const SUPPORT_INSTAGRAM_URL = 'https://www.instagram.com/swipeklin';
+const SUPPORT_INSTAGRAM_HANDLE = '@swipeklin';
 
 const MESSAGE_MAX = 500;
 
 export default function ContactUsScreen() {
   const navigation = useNavigation<Nav>();
+  const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { t } = useAppTranslation();
   const { colors, spacing, radius } = theme;
 
+  const uiPending = useSelector((s: RootState) => s.ui.pending);
+
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
 
-  // ── Subject quick-picks ───────────────────────────────────
-  const QUICK_SUBJECTS = [
-    'Booking issue',
-    'Payment question',
-    'Cleaner feedback',
-    'Account help',
-  ];
+  const QUICK_SUBJECTS = useMemo(
+    () => [
+      t('contact_us.quick_subjects.booking', {
+        defaultValue: 'Booking issue',
+      }),
+      t('contact_us.quick_subjects.payment', {
+        defaultValue: 'Payment question',
+      }),
+      t('contact_us.quick_subjects.cleaner', {
+        defaultValue: 'Cleaner feedback',
+      }),
+      t('contact_us.quick_subjects.account', {
+        defaultValue: 'Account help',
+      }),
+    ],
+    [t],
+  );
 
-  // ── Validation ────────────────────────────────────────────
   const validate = () => {
     const next: Record<string, string> = {};
-    if (!subject.trim()) next.subject = t('errors.required_field');
-    if (!message.trim()) next.message = t('errors.required_field');
+    if (!subject.trim())
+      next.subject = t('contact_us.validation.required', {
+        defaultValue: 'This field is required.',
+      });
+    if (!message.trim())
+      next.message = t('contact_us.validation.required', {
+        defaultValue: 'This field is required.',
+      });
     if (message.length > MESSAGE_MAX)
-      next.message = `Message is too long (${message.length}/${MESSAGE_MAX}).`;
+      next.message = t('contact_us.validation.too_long', {
+        length: message.length,
+        max: MESSAGE_MAX,
+        defaultValue: 'Message is too long ({{length}}/{{max}}).',
+      });
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  // ── Submit ────────────────────────────────────────────────
   const submit = async () => {
     if (!validate()) return;
-    setSubmitting(true);
     try {
-      // TODO: POST /support/tickets
-      await new Promise((r) => setTimeout(r, 700));
-      Alert.alert('', t('contactUs.success'));
-      navigation.goBack();
-    } catch {
-      Alert.alert('Failed', 'Could not send message. Please try again.');
-    } finally {
-      setSubmitting(false);
+      await dispatch(
+        contactUs({
+          payload: { message_title: subject, message },
+          callBack: () => {
+            setSubject('');
+            setMessage('');
+            navigation.goBack();
+          },
+        }),
+      ).unwrap();
+    } catch (err) {
+      processError(err);
     }
   };
 
-  // ── Contact method handlers ───────────────────────────────
   const openEmail = () => {
     Linking.openURL(
-      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject || 'SwipeKlin Support')}`,
+      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+        subject ||
+          t('contact_us.email_default_subject', {
+            defaultValue: 'SwipeKlin Support',
+          }),
+      )}`,
     );
   };
-  const openPhone = () => Linking.openURL(`tel:${SUPPORT_PHONE}`);
-  const openWhatsApp = () =>
-    Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`);
 
-  // ── Contact method row ────────────────────────────────────
+  const openInstagram = () => Linking.openURL(SUPPORT_INSTAGRAM_URL);
+
   const ContactRow = ({
     icon,
     label,
@@ -138,10 +167,9 @@ export default function ContactUsScreen() {
 
   return (
     <Screen padded={false}>
-      {/* ── Header ──────────────────────────────────────── */}
       <View style={{ paddingHorizontal: spacing.lg }}>
         <AppBar
-          title={t('contactUs.title')}
+          title={t('contactUs.title', { defaultValue: 'Contact Us' })}
           onBack={() => navigation.goBack()}
         />
       </View>
@@ -155,7 +183,6 @@ export default function ContactUsScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Intro ─────────────────────────────────────── */}
         <View
           style={{
             padding: spacing.md,
@@ -171,11 +198,13 @@ export default function ContactUsScreen() {
             color="textSecondary"
             style={{ flex: 1, marginLeft: spacing.sm }}
           >
-            {t('contactUs.intro')}
+            {t('contactUs.intro', {
+              defaultValue:
+                "We usually reply within 24 hours. Send us a message and we'll get back to you.",
+            })}
           </Text>
         </View>
 
-        {/* ── Contact methods ────────────────────────────── */}
         <View>
           <Text
             variant="caption"
@@ -188,33 +217,28 @@ export default function ContactUsScreen() {
               fontSize: 11,
             }}
           >
-            Reach us
+            {t('contact_us.reach_us', { defaultValue: 'Reach us' })}
           </Text>
           <Card>
             <ContactRow
               icon="mail"
-              label="Email"
+              label={t('contact_us.labels.email', { defaultValue: 'Email' })}
               value={SUPPORT_EMAIL}
               onPress={openEmail}
             />
             <ContactRow
-              icon="phone"
-              label="Phone"
-              value={SUPPORT_PHONE}
-              onPress={openPhone}
-            />
-            <ContactRow
-              icon="message-circle"
-              label="WhatsApp"
-              value="Chat with us"
-              onPress={openWhatsApp}
-              iconColor="#25D366"
+              icon="instagram"
+              label={t('contact_us.labels.instagram', {
+                defaultValue: 'Instagram',
+              })}
+              value={SUPPORT_INSTAGRAM_HANDLE}
+              onPress={openInstagram}
+              iconColor="#E1306C"
               isLast
             />
           </Card>
         </View>
 
-        {/* ── Form ───────────────────────────────────────── */}
         <View>
           <Text
             variant="caption"
@@ -228,27 +252,26 @@ export default function ContactUsScreen() {
               fontSize: 11,
             }}
           >
-            Send a message
+            {t('contact_us.send_a_message', {
+              defaultValue: 'Send a message',
+            })}
           </Text>
 
           <View style={{ gap: spacing.md }}>
             <Input
-              label={t('contactUs.message_title_label')}
-              placeholder={t('contactUs.message_title_placeholder')}
+              label={t('contactUs.message_title_label', {
+                defaultValue: 'Message title',
+              })}
+              placeholder={t('contactUs.message_title_placeholder', {
+                defaultValue: 'What is this about?',
+              })}
               value={subject}
               onChangeText={setSubject}
               error={errors.subject}
             />
 
-            {/* Quick subject chips */}
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 6,
-              }}
-            >
-              {QUICK_SUBJECTS.map((s) => (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {QUICK_SUBJECTS.map(s => (
                 <TouchableOpacity
                   key={s}
                   onPress={() => setSubject(s)}
@@ -280,10 +303,14 @@ export default function ContactUsScreen() {
 
             <View>
               <Input
-                label={t('contactUs.message_label')}
-                placeholder={t('contactUs.message_placeholder')}
+                label={t('contactUs.message_label', {
+                  defaultValue: 'Message',
+                })}
+                placeholder={t('contactUs.message_placeholder', {
+                  defaultValue: 'How can we help?',
+                })}
                 value={message}
-                onChangeText={(v) => {
+                onChangeText={v => {
                   if (v.length <= MESSAGE_MAX) setMessage(v);
                 }}
                 multiline
@@ -308,32 +335,29 @@ export default function ContactUsScreen() {
                   }
                   style={{ fontSize: 11 }}
                 >
-                  {message.length}/{MESSAGE_MAX}
+                  {t('contact_us.characters_count', {
+                    length: message.length,
+                    max: MESSAGE_MAX,
+                    defaultValue: '{{length}}/{{max}}',
+                  })}
                 </Text>
               </View>
             </View>
           </View>
         </View>
 
-        {/* ── Submit ─────────────────────────────────────── */}
         <Button
-          label={submitting ? 'Sending…' : t('contactUs.submit')}
+          label={
+            uiPending
+              ? t('contact_us.sending', { defaultValue: 'Sending…' })
+              : t('contactUs.submit', { defaultValue: 'Submit' })
+          }
           onPress={submit}
           size="lg"
-          disabled={submitting}
-          loading={submitting}
+          disabled={uiPending}
+          loading={uiPending}
           style={{ marginTop: spacing.sm }}
         />
-
-        {/* ── Footer note ────────────────────────────────── */}
-        <Text
-          variant="caption"
-          color="textMuted"
-          align="center"
-          style={{ marginTop: spacing.sm }}
-        >
-          We typically reply within 24 hours.
-        </Text>
       </ScrollView>
     </Screen>
   );

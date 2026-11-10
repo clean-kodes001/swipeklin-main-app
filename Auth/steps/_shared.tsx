@@ -3,7 +3,7 @@
 import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../../Customer/src/theme';
+import { useTheme } from '@theme';
 
 export const HeaderWithStep: React.FC<{
   onBack: () => void;

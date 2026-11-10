@@ -7,135 +7,85 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
-  Modal,
   Platform,
   AppState,
 } from "react-native";
 import * as Updates from "expo-updates";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Colors } from "./helpers/colors";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { useTheme } from "@theme";
 
 const { height } = Dimensions.get("window");
 
-export default function UpdateApp() { 
-  const darkMode =false
-
+export default function UpdateApp() {
+    const { theme, preference } = useTheme();
+  
+  const { colors, spacing } = theme;
+const P = colors;
   const [visible, setVisible] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadDone, setDownloadDone] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
 
-  const dismissedUpdateId = useRef<string | null>(null);
   const slideAnim = useRef(new Animated.Value(height)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const appState = useRef(AppState.currentState);
-  const [hide, setHide] = useState(false);
+  const intervalRef = useRef<any>(null);
 
-  const theme = {
-    sheet: darkMode ? "#1C1C1E" : "#FFFFFF",
-    bg: "rgba(0,0,0,0.5)",
-    text: darkMode ? "#FFFFFF" : "#1A1A1A",
-    subText: darkMode ? "#8E8E93" : "#6C6C70",
-    card: darkMode ? "#2C2C2E" : "#F2F2F7",
-    accent: Colors.light.primary,
-    border: darkMode ? "#3A3A3C" : "#E5E5EA",
-    success: "#34C759",
-    warning: "#FF9500",
-    danger: "#FF3B30",
-    iconBg: darkMode ? "#3A3A3C" : "#E5E5EA",
-  };
-
-  // ── Open Modal ──
+  /* ================= OPEN SHEET ================= */
   const triggerOpen = () => {
-    if (hide) return;
     setVisible(true);
-
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 280,
+        duration: 300,
         useNativeDriver: true,
       }),
       Animated.spring(slideAnim, {
         toValue: 0,
-        friction: 10,
-        tension: 35,
+        friction: 9,
+        tension: 40,
         useNativeDriver: true,
       }),
     ]).start();
   };
 
-  // ── Close Modal ──
-  const triggerClose = () => {
-    setHide(true);
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: height,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setVisible(false);
-      setIsDownloading(false);
-      setDownloadDone(false);
-    });
-  };
-
-  // ── Check for Updates ──
+  /* ================= UPDATE CHECK ================= */
   const checkForUpdates = async () => {
+    if (isChecking || updateReady) return;
+    setIsChecking(true);
+
     try {
       const update = await Updates.checkForUpdateAsync();
 
       if (update.isAvailable) {
-        await Updates.fetchUpdateAsync();
-
-        const newUpdateId = update.manifest?.id;
-
-        if (dismissedUpdateId.current === newUpdateId) return;
-
+        setUpdateReady(true);
         triggerOpen();
       }
     } catch (e) {
-  //    console.log("Update check error:", e);
+     // console.log("Update check:", e);
+    } finally {
+      setIsChecking(false);
     }
   };
 
-  // ── Dismiss Update ──
-  const handleDismiss = async () => {
-    triggerClose();
-
+  /* ================= RELOAD ================= */
+  const applyUpdate = async () => {
+    if (!updateReady || isReloading) return;
+    setIsReloading(true);
     try {
-      const update = await Updates.checkForUpdateAsync();
-      dismissedUpdateId.current = update.manifest?.id ?? null;
-    } catch {}
-  };
-
-  // ── Apply Update ──
-  const handleApply = async () => {
-    try {
-      setIsDownloading(true);
-
       await Updates.fetchUpdateAsync();
-      setDownloadDone(true);
-
-      await Updates.reloadAsync();
-    } catch (e) {
-    //  console.log("Update apply error:", e);
-      setIsDownloading(false);
+      Updates.reloadAsync();
+    } catch {
+      setIsReloading(false);
+    } finally {
+      setIsReloading(false);
     }
   };
 
-  // ── Effect ──
+  /* ================= LIFECYCLE ================= */
   useEffect(() => {
-   // triggerOpen()
     checkForUpdates();
-    const interval = setInterval(() => {
-      checkForUpdates();
-    }, 5000);
+    intervalRef.current = setInterval(checkForUpdates, 2000);
 
     const sub = AppState.addEventListener("change", (next) => {
       if (
@@ -148,246 +98,202 @@ export default function UpdateApp() {
     });
 
     return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
       sub.remove();
-      clearInterval(interval);
     };
   }, []);
 
+  const closeSheet = () => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: height,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setVisible(false));
+  };
+
   if (!visible) return null;
 
+  /* ================= UI ================= */
   return (
-    <Modal statusBarTranslucent statusBarTranslucent transparent visible animationType="none">
-      <View style={styles.wrapper}>
-        <Animated.View
-          style={[styles.backdrop, { opacity: fadeAnim, backgroundColor: theme.bg }]}
-        />
+    <View style={styles.wrapper}>
+      <Animated.View
+        style={[styles.backdrop, { opacity: fadeAnim }]}
+      />
 
-        <Animated.View
+      <TouchableOpacity 
+        style={styles.dismissArea} 
+        activeOpacity={1} 
+        onPress={closeSheet}
+      />
+
+      <Animated.View
+        style={[
+          styles.sheet,
+          { transform: [{ translateY: slideAnim }] },
+        ]}
+      >
+        <View style={styles.handle} />
+
+        <View style={styles.iconBox}>
+          <MaterialIcons
+            name="arrow-upward"
+            size={36}
+            color={P.primary}
+          />
+        </View>
+
+        <Text style={styles.title}>Update Available</Text>
+        <Text style={styles.desc}>
+         A new update is available for the app. Please install it to enjoy the latest features and improvements.
+        </Text>
+
+        <View style={styles.features}>
+          <Feature text="Faster performance" color={P.primary} />
+          <Feature text="Bug fixes & stability" color={P.primary} />
+          <Feature text="Improved user experience" color={P.primary} />
+        </View>
+
+        <TouchableOpacity
+          onPress={applyUpdate}
+          disabled={!updateReady || isReloading}
           style={[
-            styles.sheet,
+            styles.button,
             {
-              backgroundColor: theme.sheet,
-              transform: [{ translateY: slideAnim }],
+              backgroundColor: updateReady && !isReloading
+                ? P.primary
+                : Platform.OS === 'ios' ? "#E5E5EA" : "#E5E5EA",
             },
           ]}
         >
-          {/* Handle Bar */}
-          <View style={[styles.handle, { backgroundColor: darkMode ? "#3A3A3C" : "#D1D5DB" }]} />
-
-         
-
-          {/* Title */}
-          <Text style={[styles.title, { color: theme.text }]}>
-            {downloadDone ? "Update Ready!" : "New Version Available"}
-          </Text>
-
-          {/* Description */}
-          <Text style={[styles.desc, { color: theme.subText }]}>
-            {downloadDone
-              ? "The update has been installed. Restart the app to apply changes."
-              : "A new version of the app is available. Update now for the best experience."}
-          </Text>
-
-          {/* Update Features List */}
-          {!isDownloading && !downloadDone && (
-            <View style={styles.listContainer}>
-              <UpdateItem
-                theme={theme}
-                icon="speedometer-outline"
-                iconBg="#FF9500"
-                title="Performance Boost"
-                desc="Faster navigation and smoother animations"
-              />
-             
-              <UpdateItem
-                theme={theme}
-                icon="bug-outline"
-                iconBg="#FF3B30"
-                title="Bug Fixes"
-                desc="General stability improvements and crash fixes"
-              />
-            </View>
+          {isReloading ? (
+            <ActivityIndicator color={Platform.OS === 'ios' ? "#FFF" : "#FFF"} />
+          ) : (
+            <Text style={[
+              styles.btnText, 
+              { color: updateReady ? "#FFF" : Platform.OS === 'ios' ? "#8E8E93" : "#8E8E93" }
+            ]}>
+              {updateReady ? "Install Update" : "Downloading..."}
+            </Text>
           )}
+        </TouchableOpacity>
 
-          {/* Downloading State */}
-          {isDownloading && !downloadDone && (
-            <View style={styles.downloadingContainer}>
-              <ActivityIndicator size="large" color={theme.accent} />
-              <Text style={[styles.downloadingText, { color: theme.subText }]}>
-                Installing update...
-              </Text>
-              <Text style={[styles.downloadingSubtext, { color: theme.subText }]}>
-                You can dismiss and continue using the app
-              </Text>
-            </View>
-          )}
-
-          {/* Buttons */}
-          <View style={styles.footer}>
-            {!downloadDone && (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleApply}
-                disabled={isDownloading}
-                style={[styles.mainButton, { backgroundColor: theme.accent }]}
-              >
-                <Text style={styles.buttonText}>
-                  {isDownloading ? "Updating..." : "Update Now"}
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity onPress={handleDismiss} style={styles.maybeLater}>
-              <Text
-                style={[
-                  styles.maybeText,
-                  { color: theme.accent },
-                ]}
-              >
-                {isDownloading ? "Hide & Continue" : "Remind Me Later"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-         
-        </Animated.View>
-      </View>
-    </Modal>
+      </Animated.View>
+    </View>
   );
 }
 
-// ── Update Item Component ──
-const UpdateItem = ({ theme, icon, iconBg, title, desc }: any) => (
-  <View style={[styles.itemCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-    <View style={[styles.iconBox, { backgroundColor: iconBg + "15" }]}>
-      <Ionicons name={icon} size={20} color={iconBg} />
-    </View>
-    <View style={{ flex: 1 }}>
-      <Text style={[styles.itemTitle, { color: theme.text }]}>{title}</Text>
-      <Text style={[styles.itemDesc, { color: theme.subText }]}>{desc}</Text>
-    </View>
+/* ================= COMPONENT ================= */
+const Feature = ({ text, color }: any) => (
+  <View style={styles.feature}>
+    <MaterialCommunityIcons name="check" size={18} color={color} />
+    <Text style={styles.featureText}>{text}</Text>
   </View>
 );
 
-// ── Styles ──
+/* ================= STYLES ================= */
 const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
+  wrapper: { 
+    ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
+    zIndex: 9999,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  dismissArea: {
+    ...StyleSheet.absoluteFillObject,
   },
   sheet: {
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === "ios" ? 34 : 24,
-    paddingTop: 16,
+    backgroundColor: Platform.OS === 'ios' ? "#FFFFFF" : "#FFFFFF",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    paddingBottom: Platform.OS === "ios" ? 40 : 30,
     alignItems: "center",
+    width: "100%",
   },
   handle: {
     width: 36,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: 20,
+    height: 5,
+    backgroundColor: Platform.OS === 'ios' ? "#C6C6C8" : "#C6C6C8",
+    borderRadius: 3,
+    marginBottom: 24,
   },
-  iconContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
+  iconBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "transparent",
     justifyContent: "center",
-    marginBottom: 16,
+    alignItems: "center",
+    marginBottom: 20,
   },
   title: {
     fontSize: 22,
-    fontFamily: "bold",
-    letterSpacing: -0.5,
+    fontFamily: Platform.OS === 'ios' ? "SF Pro Text" : "System",
+    fontWeight: "600",
+    textAlign: "center",
+    color: "#000000",
+    marginBottom: 6,
   },
   desc: {
-    marginTop: 6,
+    marginTop: 4,
     fontSize: 15,
-    fontFamily: "regular",
     textAlign: "center",
-    lineHeight: 22,
+    color: Platform.OS === 'ios' ? "#3A3A3C" : "#3A3A3C",
+    fontFamily: Platform.OS === 'ios' ? "SF Pro Text" : "System",
+    fontWeight: "400",
+    lineHeight: 20,
     paddingHorizontal: 8,
   },
-  listContainer: {
-    width: "100%",
-    marginVertical: 20,
+  features: { 
+    width: "100%", 
+    marginVertical: 24, 
     gap: 8,
   },
-  itemCard: {
+  feature: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
   },
-  iconBox: {
-    width: 36,
-    height: 36,
+  featureText: { 
+    marginLeft: 12, 
+    fontSize: 15,
+    color: Platform.OS === 'ios' ? "#000000" : "#000000",
+    fontFamily: Platform.OS === 'ios' ? "SF Pro Text" : "System",
+    fontWeight: "400",
+  },
+  button: {
+    width: "100%",
+    height: 50,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
+    marginTop: 8,
   },
-  itemTitle: {
-    fontSize: 14,
-    fontFamily: "bold",
-    letterSpacing: -0.3,
+  btnText: { 
+    fontSize: 17, 
+    fontFamily: Platform.OS === 'ios' ? "SF Pro Text" : "System",
+    fontWeight: "600",
   },
-  itemDesc: {
-    fontSize: 12,
-    fontFamily: "regular",
-    marginTop: 1,
-  },
-  downloadingContainer: {
-    width: "100%",
-    alignItems: "center",
-    paddingVertical: 32,
-    gap: 12,
-  },
-  downloadingText: {
-    fontSize: 16,
-    fontFamily: "bold",
-  },
-  downloadingSubtext: {
-    fontSize: 13,
-    fontFamily: "regular",
-    textAlign: "center",
-  },
-  footer: {
-    width: "100%",
-    gap: 6,
-    marginTop: 4,
-  },
-  mainButton: {
-    width: "100%",
-    height: 50,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontFamily: "bold",
-    letterSpacing: 0.3,
-  },
-  maybeLater: {
+  laterButton: {
+    marginTop: 16,
     paddingVertical: 12,
-    alignItems: "center",
+    paddingHorizontal: 20,
   },
-  maybeText: {
-    fontSize: 15,
-    fontFamily: "regular",
-  },
-  versionText: {
-    fontSize: 11,
-    fontFamily: "regular",
-    marginTop: 12,
-    opacity: 0.7,
+  laterText: {
+    fontSize: 16,
+    color: Platform.OS === 'ios' ? "#007AFF" : "#007AFF",
+    fontFamily: Platform.OS === 'ios' ? "SF Pro Text" : "System",
+    fontWeight: "400",
   },
 });

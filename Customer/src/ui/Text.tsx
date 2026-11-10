@@ -1,8 +1,8 @@
 // src/ui/Text.tsx
 import React from 'react';
 import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
-import { useTheme } from '../theme';
-import type { ColorRole, TypeVariant } from '../theme';
+import { useTheme } from '@theme';
+import type { ColorRole, TypeVariant } from '@theme';
 
 export type TextColor = ColorRole;
 

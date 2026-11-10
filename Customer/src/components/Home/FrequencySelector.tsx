@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { View, Modal, Pressable, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text, Button, Divider } from '../../ui';
 

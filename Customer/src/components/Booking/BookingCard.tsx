@@ -1,69 +1,66 @@
 // src/components/Booking/BookingCard.tsx
 import React, { useEffect, useRef } from 'react';
 import { TouchableOpacity, View, Animated, Easing } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { useAppTranslation } from '../../i18n';
 import { Text, Card, Pill } from '../../ui';
-import { formatDateTime, formatCurrency } from '../../lib/format';
-import {
-  CLEAN_STATUS_LABEL,
-  CLEAN_STATUS_TONE,
-} from '../../domain/constants/statuses';
+import { formatDateTime, formatCurrency, safeCurrencyCode } from '../../lib/format';
+import { getCleanStatusMeta } from '../../domain/constants/statuses';
 import type { Booking } from '../../domain/models/booking';
+import type { MainStackParamList } from '../../navigation/types';
+
+type Nav = NativeStackNavigationProp<MainStackParamList>;
 
 interface Props {
   booking: Booking;
+  /** Optional custom handler — when omitted, navigates to HistoryDetails. */
   onPress?: () => void;
-  /** Delay before the intro animation starts (ms). Use index * 60 for stagger. */
   index?: number;
 }
-
-const STATUS_DOT: Record<string, string> = {
-  pending: '#FFB800',
-  confirmed: '#6B00D7',
-  accepted: '#6B00D7',
-  arrived: '#00B8A9',
-  in_progress: '#00B8A9',
-  completed: '#10B981',
-  cancelled: '#EF4444',
-};
 
 const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
   const { theme } = useTheme();
   const { t } = useAppTranslation();
-  const { colors, spacing, radius } = theme;
+  const { colors, spacing } = theme;
+  const navigation = useNavigation<Nav>();
 
-  // ── Intro animation ───────────────────────────────────────
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(16)).current;
+
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 360,
-        delay: index * 60,
+        duration: 220,
+        delay: Math.min(index, 8) * 35,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 420,
-        delay: index * 60,
+        duration: 260,
+        delay: Math.min(index, 8) * 35,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start();
   }, [index, opacity, translateY]);
 
-  // ── Derived data ──────────────────────────────────────────
-  const statusDot = STATUS_DOT[booking.status] ?? colors.primary;
+  const rawStatus = Number((booking as any).rawStatus ?? 0);
+  const statusMeta = getCleanStatusMeta(rawStatus);
+  const statusLabel = t(statusMeta.labelKey, {
+    defaultValue: statusMeta.labelDefault,
+  });
 
   const isSoon =
+    Number.isFinite(new Date(booking.scheduledFor).getTime()) &&
     new Date(booking.scheduledFor).getTime() - Date.now() < 24 * 60 * 60 * 1000 &&
     new Date(booking.scheduledFor).getTime() > Date.now() &&
-    ['pending', 'confirmed', 'accepted'].includes(booking.status);
+    (rawStatus === 0 || rawStatus === 1);
 
   const roomBits: string[] = [];
   if (booking.rooms) {
@@ -76,48 +73,54 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
     if (r.officeRooms) roomBits.push(`${r.officeRooms} office`);
   }
 
-  // Timeline rows
   const timeline = [
     {
       icon: 'calendar' as const,
-      label: 'Scheduled',
+      label: t('booking.fields.scheduled', { defaultValue: 'Scheduled' }),
       value: formatDateTime(booking.scheduledFor),
     },
     {
       icon: 'map-pin' as const,
-      label: 'Address',
+      label: t('booking.fields.address', { defaultValue: 'Address' }),
       value: booking.address,
     },
     ...(roomBits.length
       ? [
           {
             icon: 'grid' as const,
-            label: 'Scope',
+            label: t('booking.fields.scope', { defaultValue: 'Scope' }),
             value: roomBits.join(' · '),
           },
         ]
       : []),
-    ...(booking.cleaner?.name
+    ...((booking as any).cleaner?.firstName
       ? [
           {
             icon: 'user' as const,
-            label: 'Cleaner',
-            value: booking.cleaner.name,
+            label: t('booking.fields.cleaner', { defaultValue: 'Cleaner' }),
+            value: `${(booking as any).cleaner.firstName} ${
+              (booking as any).cleaner.lastName ?? ''
+            }`.trim(),
           },
         ]
       : []),
   ];
 
+  const handlePress = (dataBook) => {
+   
+    // Pass the ENTIRE booking object so HistoryDetails (and any other
+    // consumer) has every field available — including `raw`, `cleaner`,
+    // `clean_cleaners`, images, etc.
+    navigation.navigate('BookingDetails' as any, {
+      booking: dataBook,          // primary key
+    
+    });
+  };
+
   return (
-    <Animated.View
-      style={{
-        opacity,
-        transform: [{ translateY }],
-      }}
-    >
-      <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+      <TouchableOpacity activeOpacity={0.85} onPress={()=>handlePress(booking)}>
         <Card style={{ padding: spacing.md }}>
-          {/* ── Header: type + status ────────────────────────── */}
           <View
             style={{
               flexDirection: 'row',
@@ -172,40 +175,27 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
                     color="primary"
                     style={{ fontSize: 11, fontWeight: '600' }}
                   >
-                    Soon
+                    {t('booking.soon', { defaultValue: 'Soon' })}
                   </Text>
                 </View>
               )}
             </View>
 
-            <Pill
-              label={
-                CLEAN_STATUS_LABEL[
-                  booking.status as keyof typeof CLEAN_STATUS_LABEL
-                ]
-              }
-              tone={
-                CLEAN_STATUS_TONE[
-                  booking.status as keyof typeof CLEAN_STATUS_TONE
-                ]
-              }
-            />
+            <Pill label={statusLabel} tone={statusMeta.tone} />
           </View>
 
-          {/* ── Timeline body ─────────────────────────────────── */}
           <View style={{ position: 'relative' }}>
             {timeline.map((row, i) => {
               const isLast = i === timeline.length - 1;
               return (
                 <View
-                  key={row.label}
+                  key={`${row.label}-${i}`}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'flex-start',
                     minHeight: isLast ? 20 : 32,
                   }}
                 >
-                  {/* Timeline column: dot + connector */}
                   <View
                     style={{
                       width: 20,
@@ -219,7 +209,7 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
                         height: 8,
                         borderRadius: 4,
                         backgroundColor:
-                          i === 0 ? statusDot : colors.border,
+                          i === 0 ? colors.primary : colors.border,
                       }}
                     />
                     {!isLast && (
@@ -235,7 +225,6 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
                     )}
                   </View>
 
-                  {/* Label + value */}
                   <View style={{ flex: 1, paddingLeft: spacing.sm }}>
                     <View
                       style={{
@@ -253,7 +242,11 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
                       <Text
                         variant="caption"
                         color="textMuted"
-                        style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}
+                        style={{
+                          fontSize: 11,
+                          textTransform: 'uppercase',
+                          letterSpacing: 0.5,
+                        }}
                       >
                         {row.label}
                       </Text>
@@ -273,7 +266,6 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
             })}
           </View>
 
-          {/* ── Footer: price + chevron ──────────────────────── */}
           <View
             style={{
               flexDirection: 'row',
@@ -290,7 +282,10 @@ const BookingCard: React.FC<Props> = ({ booking, onPress, index = 0 }) => {
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text variant="title" color="primary">
-                {formatCurrency(booking.totalAmount, booking.currency)}
+                {formatCurrency(
+                  booking.totalAmount,
+                  safeCurrencyCode(booking.currency, 'CAD'),
+                )}
               </Text>
               <Feather
                 name="chevron-right"

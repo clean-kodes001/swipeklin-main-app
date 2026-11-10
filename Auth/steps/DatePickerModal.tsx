@@ -1,22 +1,21 @@
 // src/components/Auth/steps/DatePickerModal.tsx
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Modal,
   Pressable,
   ScrollView,
   FlatList,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../../Customer/src/theme';
+import { useAppTranslation } from '../../Customer/src/i18n';
 import { Text, Button } from '../../Customer/src/ui';
+import { useTheme } from '@theme';
 
-// ── Types ────────────────────────────────────────────────
 type PickerMode = 'date' | 'month-year';
 
 interface Props {
@@ -27,24 +26,27 @@ interface Props {
   minimumDate?: Date;
   maximumDate?: Date;
   title?: string;
-  /** 'date' (default) picks day+month+year. 'month-year' picks month+year only. */
   mode?: PickerMode;
-  /** Label for the confirm button, e.g. 'Confirm' or 'Save' */
   confirmLabel?: string;
 }
 
-// ── Constants ────────────────────────────────────────────
-const MONTHS_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const MONTHS_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const MONTH_KEYS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+] as const;
 
-// ── Helpers ──────────────────────────────────────────────
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
 const startOfDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -57,9 +59,6 @@ const clampYear = (y: number, min?: Date, max?: Date) => {
   return Math.max(minY, Math.min(y, maxY));
 };
 
-// ════════════════════════════════════════════════════════
-// Component
-// ════════════════════════════════════════════════════════
 const DatePickerModal: React.FC<Props> = ({
   visible,
   value,
@@ -67,29 +66,24 @@ const DatePickerModal: React.FC<Props> = ({
   onConfirm,
   minimumDate,
   maximumDate,
-  title = 'Select date',
+  title,
   mode = 'date',
-  confirmLabel = 'Confirm',
+  confirmLabel,
 }) => {
   const { theme } = useTheme();
+  const { t } = useAppTranslation();
   const { colors, spacing, radius } = theme;
   const insets = useSafeAreaInsets();
 
-  // ── Internal state ──────────────────────────────────────
   const today = useMemo(() => new Date(), []);
 
-  const [cursorYear, setCursorYear] = useState(
-    (value ?? today).getFullYear(),
-  );
-  const [cursorMonth, setCursorMonth] = useState(
-    (value ?? today).getMonth(),
-  );
+  const [cursorYear, setCursorYear] = useState((value ?? today).getFullYear());
+  const [cursorMonth, setCursorMonth] = useState((value ?? today).getMonth());
   const [selected, setSelected] = useState<Date | null>(value);
 
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
 
-  // Reset when reopening
   useEffect(() => {
     if (visible) {
       const d = value ?? today;
@@ -101,7 +95,6 @@ const DatePickerModal: React.FC<Props> = ({
     }
   }, [visible, value, today]);
 
-  // ── Derived data ────────────────────────────────────────
   const daysInMonth = new Date(cursorYear, cursorMonth + 1, 0).getDate();
   const firstWeekday = new Date(cursorYear, cursorMonth, 1).getDay();
 
@@ -116,14 +109,10 @@ const DatePickerModal: React.FC<Props> = ({
   const maxYear = maximumDate?.getFullYear() ?? today.getFullYear() + 10;
   const yearList = useMemo(
     () =>
-      Array.from(
-        { length: maxYear - minYear + 1 },
-        (_, i) => maxYear - i, // descending (recent years first)
-      ),
+      Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i),
     [minYear, maxYear],
   );
 
-  // ── Validation ──────────────────────────────────────────
   const isDayDisabled = (day: number) => {
     const d = new Date(cursorYear, cursorMonth, day);
     if (minimumDate && startOfDay(d) < startOfDay(minimumDate)) return true;
@@ -132,7 +121,6 @@ const DatePickerModal: React.FC<Props> = ({
   };
 
   const isMonthDisabled = (m: number) => {
-    // Disable months entirely outside the min/max year
     const y = cursorYear;
     const firstOfMonth = new Date(y, m, 1);
     const lastOfMonth = new Date(y, m + 1, 0);
@@ -141,22 +129,21 @@ const DatePickerModal: React.FC<Props> = ({
     return false;
   };
 
-  // ── Navigation ──────────────────────────────────────────
   const prevMonth = () => {
     if (cursorMonth === 0) {
       setCursorMonth(11);
-      setCursorYear((y) => clampYear(y - 1, minimumDate, maximumDate));
+      setCursorYear(y => clampYear(y - 1, minimumDate, maximumDate));
     } else {
-      setCursorMonth((m) => m - 1);
+      setCursorMonth(m => m - 1);
     }
   };
 
   const nextMonth = () => {
     if (cursorMonth === 11) {
       setCursorMonth(0);
-      setCursorYear((y) => clampYear(y + 1, minimumDate, maximumDate));
+      setCursorYear(y => clampYear(y + 1, minimumDate, maximumDate));
     } else {
-      setCursorMonth((m) => m + 1);
+      setCursorMonth(m => m + 1);
     }
   };
 
@@ -169,7 +156,6 @@ const DatePickerModal: React.FC<Props> = ({
     if (isMonthDisabled(m)) return;
     setCursorMonth(m);
     setMonthPickerOpen(false);
-    // In month-year mode, update the selected date directly
     if (mode === 'month-year') {
       setSelected(new Date(cursorYear, m, 1));
     }
@@ -186,7 +172,6 @@ const DatePickerModal: React.FC<Props> = ({
   const jumpToToday = () => {
     const y = today.getFullYear();
     const m = today.getMonth();
-    // Respect bounds
     if (
       (minimumDate && today < startOfDay(minimumDate)) ||
       (maximumDate && today > startOfDay(maximumDate))
@@ -202,23 +187,49 @@ const DatePickerModal: React.FC<Props> = ({
     }
   };
 
-  // ── Confirm ─────────────────────────────────────────────
-  const canConfirm =
-    mode === 'date'
-      ? !!selected
-      : !!selected; // month-year also needs a selection
+  const canConfirm = !!selected;
 
   const confirm = () => {
     if (!selected) return;
     onConfirm(selected);
   };
 
-  // ── Render helpers ──────────────────────────────────────
+  const monthLabel = (i: number) =>
+    t(`months.${MONTH_KEYS[i]}`, {
+      defaultValue:
+        [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ][i],
+    });
+
+  const monthShortLabel = (i: number) =>
+    t(`months_short.${MONTH_KEYS[i]}`, {
+      defaultValue:
+        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][
+          i
+        ],
+    });
+
+  const weekdayLabel = (i: number) =>
+    t(`weekdays_short.${WEEKDAY_KEYS[i]}`, {
+      defaultValue: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][i],
+    });
+
   const renderDayGrid = () => (
     <>
-      {/* Weekday header */}
       <View style={{ flexDirection: 'row', marginBottom: 4 }}>
-        {WEEKDAYS.map((w, i) => (
+        {WEEKDAY_KEYS.map((_, i) => (
           <View
             key={i}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}
@@ -228,22 +239,16 @@ const DatePickerModal: React.FC<Props> = ({
               color="textMuted"
               style={{ fontSize: 11, fontWeight: '600' }}
             >
-              {w}
+              {weekdayLabel(i)}
             </Text>
           </View>
         ))}
       </View>
 
-      {/* Day cells */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {cells.map((day, i) => {
           if (day === null) {
-            return (
-              <View
-                key={`e-${i}`}
-                style={{ width: '14.2857%', height: 40 }}
-              />
-            );
+            return <View key={`e-${i}`} style={{ width: '14.2857%', height: 40 }} />;
           }
           const disabled = isDayDisabled(day);
           const sel = isSameDay(selected, cursorYear, cursorMonth, day);
@@ -280,8 +285,8 @@ const DatePickerModal: React.FC<Props> = ({
                     color: sel
                       ? '#FFFFFF'
                       : disabled
-                        ? colors.textMuted
-                        : colors.textPrimary,
+                      ? colors.textMuted
+                      : colors.textPrimary,
                     opacity: disabled ? 0.4 : 1,
                     fontWeight: isToday ? '700' : '400',
                   }}
@@ -297,18 +302,14 @@ const DatePickerModal: React.FC<Props> = ({
   );
 
   const renderMonthGrid = () => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm }}>
-      {MONTHS_SHORT.map((m, i) => {
+    <View
+      style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm }}
+    >
+      {MONTH_KEYS.map((_, i) => {
         const disabled = isMonthDisabled(i);
         const active = cursorMonth === i;
         return (
-          <View
-            key={m}
-            style={{
-              width: '33.3333%',
-              padding: 4,
-            }}
-          >
+          <View key={i} style={{ width: '33.3333%', padding: 4 }}>
             <Pressable
               onPress={() => pickMonth(i)}
               disabled={disabled}
@@ -331,7 +332,7 @@ const DatePickerModal: React.FC<Props> = ({
                   color: active ? '#FFFFFF' : colors.textPrimary,
                 }}
               >
-                {m}
+                {monthShortLabel(i)}
               </Text>
             </Pressable>
           </View>
@@ -343,7 +344,7 @@ const DatePickerModal: React.FC<Props> = ({
   const renderYearList = () => (
     <FlatList
       data={yearList}
-      keyExtractor={(y) => String(y)}
+      keyExtractor={y => String(y)}
       style={{ maxHeight: 320 }}
       showsVerticalScrollIndicator={false}
       initialScrollIndex={Math.max(0, yearList.indexOf(cursorYear))}
@@ -379,7 +380,6 @@ const DatePickerModal: React.FC<Props> = ({
     />
   );
 
-  // ── Main render ─────────────────────────────────────────
   return (
     <Modal
       visible={visible}
@@ -411,7 +411,6 @@ const DatePickerModal: React.FC<Props> = ({
               paddingHorizontal: spacing.md,
             }}
           >
-            {/* Handle */}
             <View
               style={{
                 width: 36,
@@ -423,7 +422,6 @@ const DatePickerModal: React.FC<Props> = ({
               }}
             />
 
-            {/* Header row: title + Today shortcut */}
             <View
               style={{
                 flexDirection: 'row',
@@ -433,7 +431,10 @@ const DatePickerModal: React.FC<Props> = ({
               }}
             >
               <Text variant="h3" style={{ fontSize: 17 }}>
-                {title}
+                {title ??
+                  t('date_picker.select_date', {
+                    defaultValue: 'Select date',
+                  })}
               </Text>
               <Pressable
                 onPress={jumpToToday}
@@ -450,12 +451,11 @@ const DatePickerModal: React.FC<Props> = ({
                   color="primary"
                   style={{ fontSize: 11, fontWeight: '600' }}
                 >
-                  Today
+                  {t('date_picker.today', { defaultValue: 'Today' })}
                 </Text>
               </Pressable>
             </View>
 
-            {/* Month + Year navigation */}
             <View
               style={{
                 flexDirection: 'row',
@@ -484,10 +484,9 @@ const DatePickerModal: React.FC<Props> = ({
               </Pressable>
 
               <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-                {/* Month button */}
                 <Pressable
                   onPress={() => {
-                    setMonthPickerOpen((v) => !v);
+                    setMonthPickerOpen(v => !v);
                     setYearPickerOpen(false);
                   }}
                   style={{
@@ -503,7 +502,7 @@ const DatePickerModal: React.FC<Props> = ({
                   }}
                 >
                   <Text variant="body" style={{ fontWeight: '600', fontSize: 14 }}>
-                    {MONTHS_FULL[cursorMonth]}
+                    {monthLabel(cursorMonth)}
                   </Text>
                   <Feather
                     name={monthPickerOpen ? 'chevron-up' : 'chevron-down'}
@@ -512,10 +511,9 @@ const DatePickerModal: React.FC<Props> = ({
                   />
                 </Pressable>
 
-                {/* Year button */}
                 <Pressable
                   onPress={() => {
-                    setYearPickerOpen((v) => !v);
+                    setYearPickerOpen(v => !v);
                     setMonthPickerOpen(false);
                   }}
                   style={{
@@ -561,7 +559,6 @@ const DatePickerModal: React.FC<Props> = ({
               </Pressable>
             </View>
 
-            {/* Collapsible pickers OR day grid */}
             {yearPickerOpen ? (
               <View style={{ minHeight: 320 }}>{renderYearList()}</View>
             ) : monthPickerOpen || mode === 'month-year' ? (
@@ -581,7 +578,7 @@ const DatePickerModal: React.FC<Props> = ({
                         marginBottom: spacing.xs,
                       }}
                     >
-                      Year
+                      {t('date_picker.year', { defaultValue: 'Year' })}
                     </Text>
                     <View style={{ minHeight: 200 }}>{renderYearList()}</View>
                   </>
@@ -596,7 +593,6 @@ const DatePickerModal: React.FC<Props> = ({
               </ScrollView>
             )}
 
-            {/* Selected summary */}
             {selected && (
               <View
                 style={{
@@ -617,22 +613,26 @@ const DatePickerModal: React.FC<Props> = ({
                   style={{ fontSize: 12, fontWeight: '600' }}
                 >
                   {mode === 'date'
-                    ? `${selected.getDate()} ${MONTHS_FULL[selected.getMonth()]} ${selected.getFullYear()}`
-                    : `${MONTHS_FULL[selected.getMonth()]} ${selected.getFullYear()}`}
+                    ? `${selected.getDate()} ${monthLabel(
+                        selected.getMonth(),
+                      )} ${selected.getFullYear()}`
+                    : `${monthLabel(selected.getMonth())} ${selected.getFullYear()}`}
                 </Text>
               </View>
             )}
 
-            {/* Actions */}
             <Button
-              label={confirmLabel}
+              label={
+                confirmLabel ??
+                t('date_picker.confirm', { defaultValue: 'Confirm' })
+              }
               onPress={confirm}
               disabled={!canConfirm}
               size="md"
               style={{ marginTop: spacing.sm }}
             />
             <Button
-              label="Cancel"
+              label={t('common.cancel', { defaultValue: 'Cancel' })}
               variant="ghost"
               onPress={onClose}
               size="sm"

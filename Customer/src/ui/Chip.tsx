@@ -1,7 +1,7 @@
 // src/ui/Chip.tsx
 import React from 'react';
 import { Pressable, ViewStyle } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme } from '@theme';
 import { Text } from './Text';
 
 export interface ChipProps {

@@ -1,5 +1,5 @@
-// src/components/Profile/SettingsScreen.tsx
-import React, { useState } from 'react';
+// Customer/src/components/Profile/SettingsScreen.tsx
+import React, { useMemo, useState } from 'react';
 import {
   View,
   ScrollView,
@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import {
   useAppTranslation,
   changeLanguage,
@@ -20,7 +20,7 @@ import {
   SUPPORTED_LANGUAGES,
   LANGUAGE_LABELS,
 } from '../../i18n';
-import { Text, Screen, AppBar, Card, Divider, Modal, Button } from '../../ui';
+import { Text, Screen, AppBar, Card, Divider, Modal, Button } from '@ui';
 import type { ProfileStackParamList } from '../../navigation/ProfileStack';
 
 type Nav = NativeStackNavigationProp<ProfileStackParamList, 'Settings'>;
@@ -30,10 +30,8 @@ const URLS = {
   support: 'https://swipeklin.com/pages/support',
   privacy: 'https://swipeklin.com/pages/privacy-policy',
   terms: 'https://swipeklin.com/pages/terms-of-use',
-  website: 'https://swipeklin.com',
 } as const;
 
-// ── Row types ─────────────────────────────────────────────
 const ChevronRow: React.FC<{
   icon: keyof typeof Feather.glyphMap;
   label: string;
@@ -83,54 +81,28 @@ const ChevronRow: React.FC<{
   );
 };
 
-const ToggleRow: React.FC<{
-  icon: keyof typeof Feather.glyphMap;
-  label: string;
-  description?: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}> = ({ icon, label, description, value, onChange }) => {
+const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const { theme } = useTheme();
-  const { colors, spacing } = theme;
+  const { spacing } = theme;
   return (
-    <View
+    <Text
+      variant="caption"
+      color="textMuted"
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: spacing.md,
-        gap: spacing.md,
+        marginBottom: spacing.sm,
+        marginLeft: spacing.sm,
+        textTransform: 'uppercase',
+        letterSpacing: 0.6,
+        fontSize: 11,
       }}
     >
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          backgroundColor: `${colors.primary}0F`,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Feather name={icon} size={16} color={colors.primary} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text variant="body">{label}</Text>
-        {description && (
-          <Text variant="caption" color="textMuted" style={{ marginTop: 2 }}>
-            {description}
-          </Text>
-        )}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
-      />
-    </View>
+      {children}
+    </Text>
   );
 };
 
-// ── Screen ────────────────────────────────────────────────
 export default function SettingsScreen() {
   const navigation = useNavigation<Nav>();
   const { theme, preference, setPreference } = useTheme();
@@ -141,29 +113,59 @@ export default function SettingsScreen() {
   const [languageOpen, setLanguageOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [emailEnabled, setEmailEnabled] = useState(false);
-  const [smsEnabled, setSmsEnabled] = useState(false);
-
   const appearanceLabel =
     preference === 'system'
-      ? t('theme.system')
+      ? t('theme.system', { defaultValue: 'System' })
       : preference === 'dark'
-        ? t('theme.dark')
-        : t('theme.light');
+      ? t('theme.dark', { defaultValue: 'Dark' })
+      : t('theme.light', { defaultValue: 'Light' });
+
+  const appearanceOptions = useMemo(
+    () =>
+      (['light', 'dark', 'system'] as const).map(p => ({
+        key: p,
+        label: t(`theme.${p}`, {
+          defaultValue:
+            p === 'light' ? 'Light' : p === 'dark' ? 'Dark' : 'System',
+        }),
+        description:
+          p === 'light'
+            ? t('settings.appearance_light_desc', {
+                defaultValue: 'Always use light theme',
+              })
+            : p === 'dark'
+            ? t('settings.appearance_dark_desc', {
+                defaultValue: 'Always use dark theme',
+              })
+            : t('settings.appearance_system_desc', {
+                defaultValue: 'Follow device settings',
+              }),
+        icon:
+          p === 'light'
+            ? ('sun' as const)
+            : p === 'dark'
+            ? ('moon' as const)
+            : ('smartphone' as const),
+      })),
+    [t],
+  );
 
   const openLink = (url: string) => {
     Linking.openURL(url).catch(() =>
-      Alert.alert('Error', 'Could not open link.'),
+      Alert.alert(
+        t('common.error', { defaultValue: 'Error' }),
+        t('settings.link_open_failed', {
+          defaultValue: 'Could not open link.',
+        }),
+      ),
     );
   };
 
   return (
     <Screen padded={false}>
-      {/* ── Header ──────────────────────────────────────── */}
       <View style={{ paddingHorizontal: spacing.lg }}>
         <AppBar
-          title={t('settings.title')}
+          title={t('settings.title', { defaultValue: 'Settings' })}
           onBack={() => navigation.goBack()}
         />
       </View>
@@ -176,122 +178,110 @@ export default function SettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Appearance & Language ───────────────────────── */}
         <View>
-          <SectionLabel>{t('settings.appearance')}</SectionLabel>
+          <SectionLabel>
+            {t('settings.appearance', { defaultValue: 'Appearance' })}
+          </SectionLabel>
           <Card>
             <ChevronRow
               icon="sun"
-              label={t('settings.appearance')}
+              label={t('settings.appearance', { defaultValue: 'Appearance' })}
               value={appearanceLabel}
               onPress={() => setAppearanceOpen(true)}
             />
             <Divider />
             <ChevronRow
               icon="globe"
-              label={t('settings.language')}
+              label={t('settings.language', { defaultValue: 'Language' })}
               value={LANGUAGE_LABELS[language]}
               onPress={() => setLanguageOpen(true)}
             />
           </Card>
         </View>
 
-        {/* ── Notifications ───────────────────────────────── */}
         <View>
-          <SectionLabel>{t('settings.notifications')}</SectionLabel>
-          <Card>
-            <ToggleRow
-              icon="bell"
-              label="Push notifications"
-              description="Booking updates, cleaner arrival"
-              value={pushEnabled}
-              onChange={setPushEnabled}
-            />
-            <Divider />
-            <ToggleRow
-              icon="mail"
-              label="Email notifications"
-              description="Receipts and promotions"
-              value={emailEnabled}
-              onChange={setEmailEnabled}
-            />
-            <Divider />
-            <ToggleRow
-              icon="message-square"
-              label="SMS reminders"
-              description="Text reminders before your clean"
-              value={smsEnabled}
-              onChange={setSmsEnabled}
-            />
-          </Card>
-        </View>
-
-        {/* ── Security ────────────────────────────────────── */}
-        <View>
-          <SectionLabel>Security</SectionLabel>
+          <SectionLabel>
+            {t('settings.security_section', { defaultValue: 'Security' })}
+          </SectionLabel>
           <Card>
             <ChevronRow
               icon="key"
-              label="Change Password"
+              label={t('settings.change_password', {
+                defaultValue: 'Change Password',
+              })}
               onPress={() => navigation.navigate('ChangePassword')}
             />
             <Divider />
             <ChevronRow
               icon="shield"
-              label={t('settings.privacy')}
+              label={t('settings.privacy', { defaultValue: 'Privacy' })}
               onPress={() => setPrivacyOpen(true)}
             />
             <Divider />
             <ChevronRow
               icon="file-text"
-              label="Terms of Use"
+              label={t('settings.terms_of_use', {
+                defaultValue: 'Terms of Use',
+              })}
               onPress={() => openLink(URLS.terms)}
             />
             <Divider />
             <ChevronRow
               icon="lock"
-              label="Privacy Policy"
+              label={t('settings.privacy_policy', {
+                defaultValue: 'Privacy Policy',
+              })}
               onPress={() => openLink(URLS.privacy)}
             />
           </Card>
         </View>
 
-        {/* ── Support & Company ───────────────────────────── */}
         <View>
-          <SectionLabel>Support & Company</SectionLabel>
+          <SectionLabel>
+            {t('settings.support_section', {
+              defaultValue: 'Support & Company',
+            })}
+          </SectionLabel>
           <Card>
             <ChevronRow
               icon="help-circle"
-              label="Help Center"
+              label={t('settings.help_center', {
+                defaultValue: 'Help Center',
+              })}
               onPress={() => openLink(URLS.support)}
             />
             <Divider />
             <ChevronRow
               icon="mail"
-              label="Contact Us"
+              label={t('settings.contact_us', {
+                defaultValue: 'Contact Us',
+              })}
               onPress={() => navigation.navigate('ContactUs')}
             />
             <Divider />
             <ChevronRow
               icon="globe"
-              label="About SwipeKlin"
+              label={t('settings.about_app', {
+                defaultValue: 'About SwipeKlin',
+              })}
               onPress={() => openLink(URLS.about)}
             />
           </Card>
         </View>
 
-        {/* ── Version footer ──────────────────────────────── */}
         <Text
           variant="caption"
           color="textMuted"
           align="center"
           style={{ marginTop: spacing.md }}
         >
-          {t('settings.version', { version: '1.0.0' })}
+          {t('settings.version', {
+            version: '1.0.0',
+            defaultValue: 'Version {{version}}',
+          })}
         </Text>
       </ScrollView>
 
-      {/* ── Appearance picker ────────────────────────────── */}
       <Modal
         statusBarTranslucent
         visible={appearanceOpen}
@@ -303,21 +293,15 @@ export default function SettingsScreen() {
           align="center"
           style={{ marginBottom: spacing.lg }}
         >
-          {t('settings.appearance')}
+          {t('settings.appearance', { defaultValue: 'Appearance' })}
         </Text>
-        {(['light', 'dark', 'system'] as const).map((p, i, arr) => {
-          const active = preference === p;
-          const desc =
-            p === 'light'
-              ? 'Always use light theme'
-              : p === 'dark'
-                ? 'Always use dark theme'
-                : 'Follow device settings';
+        {appearanceOptions.map((opt, i, arr) => {
+          const active = preference === opt.key;
           return (
-            <View key={p}>
+            <View key={opt.key}>
               <TouchableOpacity
                 onPress={() => {
-                  setPreference(p);
+                  setPreference(opt.key);
                   setAppearanceOpen(false);
                 }}
                 style={{
@@ -340,13 +324,7 @@ export default function SettingsScreen() {
                   }}
                 >
                   <Feather
-                    name={
-                      p === 'light'
-                        ? 'sun'
-                        : p === 'dark'
-                          ? 'moon'
-                          : 'smartphone'
-                    }
+                    name={opt.icon}
                     size={18}
                     color={active ? colors.primary : colors.textSecondary}
                   />
@@ -356,14 +334,14 @@ export default function SettingsScreen() {
                     variant="body"
                     color={active ? 'primary' : 'textPrimary'}
                   >
-                    {t(`theme.${p}`)}
+                    {opt.label}
                   </Text>
                   <Text
                     variant="caption"
                     color="textMuted"
                     style={{ marginTop: 2 }}
                   >
-                    {desc}
+                    {opt.description}
                   </Text>
                 </View>
                 {active && (
@@ -379,14 +357,13 @@ export default function SettingsScreen() {
           );
         })}
         <Button
-          label={t('common.close')}
+          label={t('common.close', { defaultValue: 'Close' })}
           variant="ghost"
           onPress={() => setAppearanceOpen(false)}
           style={{ marginTop: spacing.md }}
         />
       </Modal>
 
-      {/* ── Language picker ──────────────────────────────── */}
       <Modal
         statusBarTranslucent
         visible={languageOpen}
@@ -398,7 +375,7 @@ export default function SettingsScreen() {
           align="center"
           style={{ marginBottom: spacing.lg }}
         >
-          {t('settings.language')}
+          {t('settings.language', { defaultValue: 'Language' })}
         </Text>
         {SUPPORTED_LANGUAGES.map((l, i, arr) => {
           const active = language === l;
@@ -452,26 +429,20 @@ export default function SettingsScreen() {
           );
         })}
         <Button
-          label={t('common.close')}
+          label={t('common.close', { defaultValue: 'Close' })}
           variant="ghost"
           onPress={() => setLanguageOpen(false)}
           style={{ marginTop: spacing.md }}
         />
       </Modal>
 
-      {/* ── Privacy modal ────────────────────────────────── */}
       <Modal
         statusBarTranslucent
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
         variant="sheet"
       >
-        <View
-          style={{
-            alignItems: 'center',
-            marginBottom: spacing.md,
-          }}
-        >
+        <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
           <View
             style={{
               width: 56,
@@ -490,7 +461,7 @@ export default function SettingsScreen() {
           align="center"
           style={{ marginBottom: spacing.sm }}
         >
-          {t('settings.privacy')}
+          {t('settings.privacy', { defaultValue: 'Privacy' })}
         </Text>
         <Text
           variant="bodySmall"
@@ -498,66 +469,22 @@ export default function SettingsScreen() {
           align="center"
           style={{ marginBottom: spacing.lg }}
         >
-          Your data is safe with us. We only use your information to provide
-          cleaning services and improve the experience.
+          {t('settings.privacy_body', {
+            defaultValue:
+              'Your data is safe with us. We only use your information to provide cleaning services and improve the experience.',
+          })}
         </Text>
 
-        {[
-          {
-            icon: 'lock',
-            title: 'Secure',
-            body: 'Encrypted in transit with strict access controls.',
-          },
-          {
-            icon: 'eye-off',
-            title: 'Private',
-            body: 'We never sell your personal information.',
-          },
-          {
-            icon: 'check-circle',
-            title: 'Compliant',
-            body: 'PIPEDA, CASL, and Saskatchewan privacy law.',
-          },
-        ].map((item, i, arr) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: 'row',
-              gap: spacing.md,
-              paddingVertical: spacing.sm,
-              borderBottomWidth: i < arr.length - 1 ? 1 : 0,
-              borderBottomColor: colors.divider,
-            }}
-          >
-            <Feather
-              name={item.icon as any}
-              size={18}
-              color={colors.primary}
-              style={{ marginTop: 2 }}
-            />
-            <View style={{ flex: 1 }}>
-              <Text variant="body" style={{ fontWeight: '600' }}>
-                {item.title}
-              </Text>
-              <Text
-                variant="caption"
-                color="textSecondary"
-                style={{ marginTop: 2 }}
-              >
-                {item.body}
-              </Text>
-            </View>
-          </View>
-        ))}
-
         <Button
-          label="Read full policy"
+          label={t('settings.read_full_policy', {
+            defaultValue: 'Read full policy',
+          })}
           variant="outline"
           onPress={() => openLink(URLS.privacy)}
           style={{ marginTop: spacing.md }}
         />
         <Button
-          label={t('common.close')}
+          label={t('common.close', { defaultValue: 'Close' })}
           variant="ghost"
           onPress={() => setPrivacyOpen(false)}
           style={{ marginTop: spacing.sm }}
@@ -566,26 +493,3 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
-
-// ── Section label ─────────────────────────────────────────
-const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const { theme } = useTheme();
-  const { colors, spacing } = theme;
-  return (
-    <Text
-      variant="caption"
-      color="textMuted"
-      style={{
-        marginBottom: spacing.sm,
-        marginLeft: spacing.sm,
-        textTransform: 'uppercase',
-        letterSpacing: 0.6,
-        fontSize: 11,
-      }}
-    >
-      {children}
-    </Text>
-  );
-};

@@ -10,7 +10,7 @@ import {
   Pressable,
 } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import { Text } from '../Text';
 
 interface AnalogClockProps {

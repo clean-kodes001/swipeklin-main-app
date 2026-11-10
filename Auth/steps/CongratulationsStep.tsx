@@ -2,16 +2,17 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
-import { useTheme } from '../../Customer/src/theme';
 import { useAppTranslation } from '../../Customer/src/i18n';
 import { Text, Button, Screen } from '../../Customer/src/ui';
+import { useTheme } from '@theme';
 
 interface Props {
   onComplete: () => void;
 }
 
 const CongratulationsStep: React.FC<Props> = ({ onComplete }) => {
-  const { theme } = useTheme();
+  const { theme } = useTheme
+  ();
   const { t } = useAppTranslation();
   const { spacing } = theme;
 

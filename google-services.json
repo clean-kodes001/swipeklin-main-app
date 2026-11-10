@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1041191690133",
+    "project_id": "swipeklin",
+    "storage_bucket": "swipeklin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1041191690133:android:61051d2a1746033247a09c",
+        "android_client_info": {
+          "package_name": "com.swipeklin.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBsN5IdkwLPG46GBsbEadIs5M72swt6ClI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

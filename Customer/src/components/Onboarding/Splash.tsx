@@ -4,7 +4,7 @@ import { View, StatusBar } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
+import { useTheme } from '@theme';
 import type { RootStackParamList } from '../../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Splash'>;
@@ -29,7 +29,7 @@ export const Splash: React.FC = () => {
     >
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
       <Image
-        source={require('../../../../assets/images/logo-white.png')}
+        source={require('../../../../assets/images/logo.png')}
         style={{ width: 200, height: 200 }}
         contentFit="contain"
         transition={200}
